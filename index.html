@@ -80,6 +80,14 @@
     .depot-train-pill.is-issue { background: linear-gradient(180deg, #fca5a5 0%, #ef4444 100%); border-color: #7f1d1d; color: #ffffff; animation: pulse-issue 1.2s infinite; }
     .depot-train-pill.selected-chip { outline: 2.5px solid #0284c7; outline-offset: 1px; transform: scale(1.06); }
     .depot-wcu-label { font-size: 10px; font-weight: 900; color: #0284c7; font-family: monospace; letter-spacing: 0.3px; }
+
+    /* 배선도 절대좌표 배치용 캔버스 */
+    .depot-diagram-canvas { position: relative; width: 100%; min-width: 1320px; height: 640px; background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 10px; overflow: hidden; }
+    .depot-svg-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+    .depot-node { position: absolute; transform: translate(-50%, -50%); z-index: 10; }
+    .depot-slot-box { min-width: 58px; height: 24px; border: 1.5px solid #475569; border-radius: 3px; background-color: #ffffff; font-size: 10.5px; font-family: monospace; font-weight: 800; color: #334155; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.12s ease; padding: 0 3px; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+    .depot-slot-box:hover { border-color: #0284c7; background-color: #e0f2fe; transform: scale(1.08); z-index: 30; }
+    .depot-slot-box.drag-over { border: 2px dashed #ea580c !important; background-color: #ffedd5 !important; transform: scale(1.1); z-index: 40; }
   </style>
 </head>
 <body>
@@ -2877,6 +2885,15 @@
       `;
     }
 
+    // 절대좌표(%) 기반 선로 위 네모칸 배치 헬퍼
+    function renderTrackNode(leftPct, topPct, slotKey, displayLabel, extraClass = '') {
+      return `
+        <div class="depot-node" style="left:${leftPct}%; top:${topPct}%;">
+          ${renderDpsBox(slotKey, displayLabel, extraClass)}
+        </div>
+      `;
+    }
+
     function renderDepotView() {
       const container = document.getElementById('depot-view');
       if (!container) return;
@@ -2885,9 +2902,9 @@
       const unplacedTrains = Array.from({ length: 25 }, (_, i) => i + 1).filter(n => !placedTrainSet.has(n));
 
       const html = `
-        <div class="flex gap-3 h-full min-h-[680px] select-none">
+        <div class="flex gap-3 h-full min-h-[660px] select-none">
           
-          <!-- [좌측 열차 아이콘 대기함]: 선로에 들어가지 않은 열차들 -->
+          <!-- [좌측 열차 대기함] -->
           <div class="w-[105px] bg-slate-50 border-2 border-slate-300 rounded-xl p-2 flex flex-col shrink-0"
                ondragover="event.preventDefault(); this.classList.add('bg-sky-50');"
                ondragleave="this.classList.remove('bg-sky-50');"
@@ -2897,212 +2914,200 @@
             </div>
             <div class="flex-1 overflow-y-auto custom-scroll flex flex-col gap-1.5 items-center py-0.5">
               ${unplacedTrains.map(num => buildTrainPillHtml(num)).join('')}
-              ${unplacedTrains.length === 0 ? `<span class="text-[10px] text-slate-400 text-center mt-4">전 편성<br>선로 배치됨</span>` : ''}
+              ${unplacedTrains.length === 0 ? `<span class="text-[10px] text-slate-400 text-center mt-4">전 편성<br>배치 완료</span>` : ''}
             </div>
-            <div class="text-[9.5px] text-slate-400 text-center border-t border-slate-200 pt-1 mt-1 leading-tight">
-              선로에서 이곳으로<br>끌어오면 회수됨
-            </div>
+            <button onclick="resetDepotAllToMainLine()" class="mt-2 py-1 bg-slate-200 hover:bg-rose-100 text-slate-700 hover:text-rose-700 rounded text-[10px] font-black transition">
+              <i class="fa-solid fa-rotate-left"></i> 전체 회수
+            </button>
           </div>
 
-          <!-- [중앙~우측 메인 기지 배선도 도면] -->
-          <div class="flex-1 bg-white border-2 border-slate-300 rounded-xl p-3 flex flex-col justify-between relative overflow-x-auto">
-            
-            <!-- 최상단: 주의 배너 & 우측 상단 [본선] 1~25 현황판 -->
-            <div class="flex items-start justify-between gap-2 mb-1">
-              <div class="flex items-center gap-2">
-                <span class="bg-indigo-700 text-white px-2.5 py-1 rounded font-black text-xs">차량기지 선로 배치도</span>
-                <span class="text-[11px] text-slate-500 font-bold">※ 열차를 드래그하거나 클릭해서 DPS · 검수고 칸에 배치하세요.</span>
+          <!-- [우측 메인: 실제 선로 SVG + 네모칸 도면] -->
+          <div class="flex-1 overflow-auto custom-scroll">
+            <div class="depot-diagram-canvas">
+
+              <!-- 1. 실제 선로(트랙) SVG 레이어 -->
+              <svg class="depot-svg-layer" viewBox="0 0 1400 640" preserveAspectRatio="none">
+                <!-- WCU 구역 경계 점선 -->
+                <line x1="590" y1="28" x2="590" y2="235" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="5,4" />
+                <line x1="540" y1="360" x2="540" y2="610" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="5,4" />
+                <line x1="1125" y1="245" x2="1125" y2="395" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="5,4" />
+
+                <!-- [상단 빨간색 사다리꼴 선로 (DPS01 ~ DPS16)] -->
+                <polyline points="210,245 350,65 780,65 920,245" fill="none" stroke="#dc2626" stroke-width="3" />
+                <line x1="315" y1="110" x2="815" y2="110" stroke="#dc2626" stroke-width="2.5" />
+                <line x1="280" y1="155" x2="850" y2="155" stroke="#dc2626" stroke-width="2.5" />
+                <line x1="245" y1="200" x2="885" y2="200" stroke="#dc2626" stroke-width="2.5" />
+
+                <!-- [중앙 메인 직선 선로 (빨간색) & 검수고 분기선] -->
+                <line x1="35" y1="245" x2="1050" y2="245" stroke="#dc2626" stroke-width="3.5" />
+                <line x1="35" y1="315" x2="1020" y2="315" stroke="#dc2626" stroke-width="3" />
+                <!-- 세척고 / 도착검수고 1·2 분기선 -->
+                <polyline points="35,245 100,315" fill="none" stroke="#dc2626" stroke-width="2.5" />
+                <polyline points="170,245 230,315" fill="none" stroke="#dc2626" stroke-width="2.5" />
+                <polyline points="620,315 660,268 830,268 870,315" fill="none" stroke="#dc2626" stroke-width="2.5" />
+                <line x1="650" y1="295" x2="840" y2="295" stroke="#dc2626" stroke-width="2" />
+
+                <!-- [하단 주황색 역삼각형 선로 (DPS19 ~ DPS40)] -->
+                <polyline points="235,585 375,380 735,380 875,585" fill="none" stroke="#f59e0b" stroke-width="3" />
+                <line x1="348" y1="420" x2="762" y2="420" stroke="#f59e0b" stroke-width="2.5" />
+                <line x1="320" y1="460" x2="790" y2="460" stroke="#f59e0b" stroke-width="2.5" />
+                <line x1="292" y1="500" x2="818" y2="500" stroke="#f59e0b" stroke-width="2.5" />
+                <line x1="264" y1="542" x2="846" y2="542" stroke="#f59e0b" stroke-width="2.5" />
+                <line x1="235" y1="585" x2="875" y2="585" stroke="#f59e0b" stroke-width="2.5" />
+
+                <!-- [최하단 보라색 입출고·연결 선로 (DPS42, 44, 55)] -->
+                <polyline points="35,315 35,618 1035,618 1085,575" fill="none" stroke="#a855f7" stroke-width="3" />
+                <polyline points="235,585 200,618" fill="none" stroke="#a855f7" stroke-width="2.5" />
+                <polyline points="875,585 910,618" fill="none" stroke="#a855f7" stroke-width="2.5" />
+
+                <!-- [우측 검수·청소·일상·월상·임시 선로 (회색/주황색)] -->
+                <line x1="900" y1="360" x2="1035" y2="360" stroke="#64748b" stroke-width="2.5" />
+                <line x1="900" y1="398" x2="1035" y2="398" stroke="#64748b" stroke-width="2.5" />
+                <line x1="900" y1="436" x2="1035" y2="436" stroke="#64748b" stroke-width="2.5" />
+                <line x1="900" y1="474" x2="1035" y2="474" stroke="#64748b" stroke-width="2.5" />
+                <line x1="900" y1="512" x2="1035" y2="512" stroke="#64748b" stroke-width="2.5" />
+                <line x1="900" y1="550" x2="1035" y2="550" stroke="#64748b" stroke-width="2.5" />
+                <!-- 우측 선로 묶음 연결선 -->
+                <polyline points="1035,360 1070,360 1070,575 900,575" fill="none" stroke="#f59e0b" stroke-width="2.5" />
+
+                <!-- [우측 본선(Main Line) 연결선 (PS 10, PS 11)] -->
+                <line x1="1050" y1="245" x2="1365" y2="245" stroke="#475569" stroke-width="3.5" />
+                <line x1="1020" y1="315" x2="1365" y2="315" stroke="#475569" stroke-width="3.5" />
+                <line x1="1085" y1="245" x2="1155" y2="315" stroke="#dc2626" stroke-width="2.5" />
+              </svg>
+
+              <!-- 2. 상단 경고 배너 & 우측 [본선] 회수함 -->
+              <div class="depot-node" style="left:82%; top:7%;">
+                <div class="flex items-center gap-1.5 bg-amber-100 border-2 border-amber-400 px-2 py-0.5 rounded shadow-2xs whitespace-nowrap">
+                  <span class="bg-amber-500 text-white text-[9.5px] font-black px-1 rounded">사고복구자</span>
+                  <span class="font-black text-[11px] text-rose-700">기지관제 외 조작금지!</span>
+                </div>
               </div>
 
-              <div class="flex items-start gap-3">
-                <div class="flex items-center gap-1.5 bg-amber-100 border-2 border-amber-400 px-2.5 py-1 rounded-lg shadow-2xs">
-                  <span class="bg-amber-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded">사고복구자</span>
-                  <span class="font-black text-xs text-rose-700">기지관제 외 조작금지!</span>
-                </div>
-
-                <!-- 우측 상단 [본선] 5x5 편성 미니 테이블 -->
-                <div class="border-2 border-sky-700 rounded-md overflow-hidden bg-white shadow-xs"
-                     ondragover="event.preventDefault();"
-                     ondrop="event.preventDefault(); const t = event.dataTransfer.getData('text/depot-train'); if(t) removeTrainFromDepotSlot(t);">
-                  <div class="bg-sky-700 text-white text-center font-black text-xs py-0.5 tracking-widest">본 선 (회수함)</div>
+              <div class="depot-node" style="left:85%; top:21%;"
+                   ondragover="event.preventDefault();"
+                   ondrop="event.preventDefault(); const t = event.dataTransfer.getData('text/depot-train'); if(t) removeTrainFromDepotSlot(t);">
+                <div class="border-2 border-sky-700 rounded-md overflow-hidden bg-white shadow-xs">
+                  <div class="bg-sky-700 text-white text-center font-black text-[11px] py-0.5 tracking-widest">본 선 (드래그 회수)</div>
                   <div class="grid grid-cols-5 gap-0.5 p-1 bg-slate-100">
                     ${Array.from({ length: 25 }, (_, i) => i + 1).map(n => {
                       const inDepot = placedTrainSet.has(n);
                       const tr = sharedTrains.find(t => t.num === n);
                       const isIssue = tr && tr.status === 'issue';
                       return `
-                        <div class="w-9 h-4 text-[10px] font-mono font-black flex items-center justify-center rounded-xs border ${
-                          isIssue ? 'bg-rose-600 text-white border-rose-800' : (inDepot ? 'bg-amber-200 text-slate-900 border-amber-500' : 'bg-white text-slate-500 border-slate-300')
+                        <div onclick="if(${inDepot}) removeTrainFromDepotSlot(${n})" title="${inDepot ? '클릭 시 선로에서 회수' : '대기중'}"
+                             class="w-9 h-4 text-[10px] font-mono font-black flex items-center justify-center rounded-xs border cursor-pointer ${
+                          isIssue ? 'bg-rose-600 text-white border-rose-800' : (inDepot ? 'bg-amber-200 hover:bg-amber-300 text-slate-900 border-amber-500' : 'bg-white text-slate-400 border-slate-300')
                         }">#${String(n).padStart(2, '0')}</div>
                       `;
                     }).join('')}
                   </div>
                 </div>
               </div>
-            </div>
 
-            <!-- ==================== [상단 사다리꼴 선로 구역 (WCU15 | WCU14)] ==================== -->
-            <div class="flex flex-col items-center gap-1.5 py-1 border-b-2 border-rose-400 relative">
-              <div class="depot-wcu-label">WCU15 &nbsp;|&nbsp; WCU14</div>
-              
-              <!-- 1단: DPS16 | DPS15 -->
-              <div class="flex items-center gap-6 border-t-2 border-rose-400 pt-1 px-8">
-                ${renderDpsBox('DPS16', 'DPS16')}
-                ${renderDpsBox('DPS15', 'DPS15')}
+              <!-- WCU 라벨들 -->
+              <div class="depot-node depot-wcu-label" style="left:42.2%; top:4%;">WCU15 &nbsp;|&nbsp; WCU14</div>
+              <div class="depot-node depot-wcu-label" style="left:35%; top:40.5%;">WCU15 &nbsp;|&nbsp; WCU16</div>
+              <div class="depot-node depot-wcu-label" style="left:38.6%; top:55%;">WCU12 &nbsp;|&nbsp; WCU10</div>
+              <div class="depot-node depot-wcu-label" style="left:38.6%; top:97%;">WCU12 &nbsp;|&nbsp; WCU10</div>
+              <div class="depot-node text-center" style="left:82%; top:42%;">
+                <div class="text-[10px] font-black text-slate-700">DEPOT &nbsp;|&nbsp; <span class="text-emerald-700">Main Line</span></div>
+                <div class="depot-wcu-label">WCU14 &nbsp;|&nbsp; WCU8</div>
               </div>
 
-              <!-- 2단: DPS14, DPS13 | DPS12 -->
-              <div class="flex items-center gap-4 border-t-2 border-rose-400 pt-1 px-12">
-                <div class="flex gap-1.5">${renderDpsBox('DPS14', 'DPS14')}${renderDpsBox('DPS13', 'DPS13')}</div>
-                <div class="w-4"></div>
-                ${renderDpsBox('DPS12', 'DPS12')}
-              </div>
+              <!-- 3. [상단 사다리꼴 DPS01 ~ DPS16] -->
+              ${renderTrackNode(34, 10.2, 'DPS16', 'DPS16')}
+              ${renderTrackNode(49, 10.2, 'DPS15', 'DPS15')}
 
-              <!-- 3단: DPS11, DPS10 | DPS09, DPS08 -->
-              <div class="flex items-center gap-4 border-t-2 border-rose-400 pt-1 px-16">
-                <div class="flex gap-1.5">${renderDpsBox('DPS11', 'DPS11')}${renderDpsBox('DPS10', 'DPS10')}</div>
-                <div class="w-4"></div>
-                <div class="flex gap-1.5">${renderDpsBox('DPS09', 'DPS09')}${renderDpsBox('DPS08', 'DPS08')}</div>
-              </div>
+              ${renderTrackNode(29, 17.2, 'DPS14', 'DPS14')}
+              ${renderTrackNode(37, 17.2, 'DPS13', 'DPS13')}
+              ${renderTrackNode(49, 17.2, 'DPS12', 'DPS12')}
 
-              <!-- 4단: DPS07, DPS06 | DPS05, DPS04, DPS03, DPS02, DPS01 -->
-              <div class="flex items-center gap-3 border-t-2 border-rose-400 pt-1 px-20">
-                <div class="flex gap-1.5">${renderDpsBox('DPS07', 'DPS07')}${renderDpsBox('DPS06', 'DPS06')}</div>
-                <div class="w-3"></div>
-                <div class="flex gap-1.5">
-                  ${renderDpsBox('DPS05', 'DPS05')}${renderDpsBox('DPS04', 'DPS04')}${renderDpsBox('DPS03', 'DPS03')}${renderDpsBox('DPS02', 'DPS02')}${renderDpsBox('DPS01', 'DPS01')}
-                </div>
-              </div>
-            </div>
+              ${renderTrackNode(27, 24.2, 'DPS11', 'DPS11')}
+              ${renderTrackNode(35, 24.2, 'DPS10', 'DPS10')}
+              ${renderTrackNode(47, 24.2, 'DPS09', 'DPS09')}
+              ${renderTrackNode(55, 24.2, 'DPS08', 'DPS08')}
 
-            <!-- ==================== [중앙 직선 선로 & 검수고 / 우측 유치선 구역] ==================== -->
-            <div class="grid grid-cols-12 gap-2 items-center py-2 border-b-2 border-amber-400 bg-slate-50/50 px-2 rounded">
-              
-              <!-- 좌측 모터카 A/B & DPS51, DPS50 -->
-              <div class="col-span-3 flex flex-col gap-1.5">
-                <div class="flex gap-1.5">
-                  ${renderDpsBox('DPS51', 'DPS51')}
-                  ${renderDpsBox('DPS50', 'DPS50')}
-                </div>
-                <div class="border-2 border-amber-500 bg-amber-50 rounded p-1.5 flex flex-col gap-1">
-                  <div class="text-[10px] font-black text-amber-900">모터카 유치선</div>
-                  ${renderDpsBox('모터카A', '모터카A', '!bg-amber-100 !border-amber-500')}
-                  ${renderDpsBox('모터카B', '모터카B', '!bg-amber-100 !border-amber-500')}
-                </div>
-              </div>
+              ${renderTrackNode(22, 31.2, 'DPS07', 'DPS07')}
+              ${renderTrackNode(29, 31.2, 'DPS06', 'DPS06')}
+              ${renderTrackNode(38, 31.2, 'DPS05', 'DPS05')}
+              ${renderTrackNode(44, 31.2, 'DPS04', 'DPS04')}
+              ${renderTrackNode(50, 31.2, 'DPS03', 'DPS03')}
+              ${renderTrackNode(56, 31.2, 'DPS02', 'DPS02')}
+              ${renderTrackNode(62, 31.2, 'DPS01', 'DPS01')}
 
-              <!-- 중앙 세척고 · DPS52 · DPS49 · 도착검수고1 · 도착검수고2 · DPS48 -->
-              <div class="col-span-5 flex flex-col items-center gap-1.5">
-                <div class="depot-wcu-label">WCU15 &nbsp;|&nbsp; WCU16</div>
-                <div class="flex items-center gap-2 w-full justify-center">
-                  ${renderDpsBox('세척고', '세척고', '!w-20 !bg-cyan-50 !border-cyan-500')}
-                  ${renderDpsBox('DPS52', 'DPS52')}
-                  <div class="flex flex-col gap-1">
-                    ${renderDpsBox('도착검수고1', '도착검수고1', '!w-24 !bg-sky-50 !border-sky-500')}
-                    ${renderDpsBox('도착검수고2', '도착검수고2', '!w-24 !bg-sky-50 !border-sky-500')}
-                  </div>
-                </div>
-                <div class="flex items-center gap-6">
-                  ${renderDpsBox('DPS49', 'DPS49')}
-                  ${renderDpsBox('DPS48', 'DPS48')}
-                </div>
-                <div class="depot-wcu-label">WCU15 &nbsp;|&nbsp; WCU13</div>
-              </div>
+              <!-- 4. [중앙 검수고 · 세척고 · 모터카 · DPS48~52] -->
+              ${renderTrackNode(10, 49, 'DPS51', 'DPS51')}
+              ${renderTrackNode(17, 49, 'DPS50', 'DPS50')}
+              ${renderTrackNode(12, 57, '모터카A', '모터카A', '!w-20 !bg-amber-100 !border-amber-500')}
+              ${renderTrackNode(12, 62.5, '모터카B', '모터카B', '!w-20 !bg-amber-100 !border-amber-500')}
 
-              <!-- 우측 유치선 & DEPOT/Main Line -->
-              <div class="col-span-4 flex items-center justify-between gap-2 border-l-2 border-slate-300 pl-2">
-                <div class="flex flex-col gap-1">
-                  ${renderDpsBox('RIGHT_1', '유치1', '!w-16')}
-                  ${renderDpsBox('RIGHT_2', '유치2', '!w-16')}
-                  ${renderDpsBox('RIGHT_3', '유치3', '!w-16')}
-                  ${renderDpsBox('RIGHT_4', '유치4', '!w-16')}
-                  ${renderDpsBox('임시1', '임시1', '!w-16 !bg-slate-100')}
-                  ${renderDpsBox('RIGHT_5', '유치5', '!w-16')}
-                </div>
+              ${renderTrackNode(32, 44, '세척고', '세척고', '!w-20 !bg-cyan-50 !border-cyan-500')}
+              ${renderTrackNode(42, 46, 'DPS52', 'DPS52')}
+              ${renderTrackNode(38, 52, 'DPS49', 'DPS49')}
+              ${renderTrackNode(53, 41.8, '도착검수고1', '도착검수고1', '!w-24 !bg-sky-50 !border-sky-500')}
+              ${renderTrackNode(53, 46.5, '도착검수고2', '도착검수고2', '!w-24 !bg-sky-50 !border-sky-500')}
+              ${renderTrackNode(68, 49, 'DPS48', 'DPS48')}
 
-                <!-- DEPOT / Main Line / PS 1~4 분기 표시 -->
-                <div class="flex flex-col items-center gap-2 text-center">
-                  <div class="border border-slate-300 rounded p-1.5 bg-white shadow-2xs">
-                    <div class="text-[10px] font-black text-slate-700">DEPOT &nbsp;|&nbsp; <span class="text-emerald-700">Main Line</span></div>
-                    <div class="depot-wcu-label">WCU14 &nbsp;|&nbsp; WCU8</div>
-                    <div class="flex gap-1 mt-1 justify-center">
-                      <span class="px-1.5 py-0.5 bg-slate-100 border border-slate-400 rounded text-[9.5px] font-mono font-bold">PS 11</span>
-                      <span class="px-1.5 py-0.5 bg-slate-100 border border-slate-400 rounded text-[9.5px] font-mono font-bold">PS 10</span>
-                    </div>
-                  </div>
+              <!-- 5. [우측 특수선: 청소선, 일상1·2, 월상선, 임시1·2] -->
+              ${renderTrackNode(69, 56.2, '청소선', '청소선', '!w-20 !bg-indigo-50 !border-indigo-400')}
+              ${renderTrackNode(69, 62.2, '일상1', '일상1', '!w-20 !bg-emerald-50 !border-emerald-500')}
+              ${renderTrackNode(69, 68.2, '일상2', '일상2', '!w-20 !bg-emerald-50 !border-emerald-500')}
+              ${renderTrackNode(69, 74.2, '월상선', '월상선', '!w-20 !bg-amber-50 !border-amber-500')}
+              ${renderTrackNode(69, 80.2, '임시1', '임시1', '!w-20 !bg-slate-100 !border-slate-500')}
+              ${renderTrackNode(69, 86.2, '임시2', '임시2', '!w-20 !bg-slate-100 !border-slate-500')}
 
-                  <div class="border-2 border-rose-300 bg-rose-50/60 rounded p-1.5">
-                    <div class="bg-rose-500 text-white text-[10px] font-black px-2 py-0.5 rounded mb-1">주박지</div>
-                    <div class="grid grid-cols-2 gap-1 text-[9.5px] font-mono font-bold">
-                      <span class="px-1.5 py-0.5 bg-white border border-slate-400 rounded">PS 4</span>
-                      <span class="px-1.5 py-0.5 bg-white border border-slate-400 rounded">PS 3</span>
-                      <span class="px-1.5 py-0.5 bg-white border border-slate-400 rounded">PS 2</span>
-                      <span class="px-1.5 py-0.5 bg-white border border-slate-400 rounded">PS 1</span>
-                    </div>
+              <!-- 6. [우측 Main Line 분기기 & 주박지 (PS 1~4, PS 10~11)] -->
+              ${renderTrackNode(88, 38.2, 'PS11', 'PS 11', '!bg-slate-100')}
+              ${renderTrackNode(88, 49.2, 'PS10', 'PS 10', '!bg-slate-100')}
+
+              <div class="depot-node" style="left:87%; top:66%;">
+                <div class="border-2 border-rose-400 bg-rose-50/70 rounded-md p-1.5 text-center shadow-2xs">
+                  <div class="bg-rose-500 text-white text-[10px] font-black px-2 py-0.5 rounded mb-1">주 박 지</div>
+                  <div class="grid grid-cols-2 gap-1">
+                    ${renderDpsBox('PS4', 'PS 4', '!min-w-[44px] !h-5')}
+                    ${renderDpsBox('PS3', 'PS 3', '!min-w-[44px] !h-5')}
+                    ${renderDpsBox('PS2', 'PS 2', '!min-w-[44px] !h-5')}
+                    ${renderDpsBox('PS1', 'PS 1', '!min-w-[44px] !h-5')}
                   </div>
                 </div>
               </div>
+
+              <!-- 7. [하단 역삼각형 선로 (DPS19 ~ DPS40)] -->
+              ${renderTrackNode(43, 59.5, 'DPS19', 'DPS19')}
+
+              ${renderTrackNode(35, 65.5, 'DPS21', 'DPS21')}
+              ${renderTrackNode(44, 65.5, 'DPS20', 'DPS20')}
+
+              ${renderTrackNode(31, 71.8, 'DPS24', 'DPS24')}
+              ${renderTrackNode(42, 71.8, 'DPS23', 'DPS23')}
+              ${renderTrackNode(49, 71.8, 'DPS22', 'DPS22')}
+
+              ${renderTrackNode(28, 78, 'DPS28', 'DPS28')}
+              ${renderTrackNode(36, 78, 'DPS27', 'DPS27')}
+              ${renderTrackNode(45, 78, 'DPS26', 'DPS26')}
+              ${renderTrackNode(53, 78, 'DPS25', 'DPS25')}
+
+              ${renderTrackNode(25, 84.5, 'DPS34', 'DPS34')}
+              ${renderTrackNode(31, 84.5, 'DPS33', 'DPS33')}
+              ${renderTrackNode(37, 84.5, 'DPS32', 'DPS32')}
+              ${renderTrackNode(44, 84.5, 'DPS31', 'DPS31')}
+              ${renderTrackNode(50, 84.5, 'DPS30', 'DPS30')}
+              ${renderTrackNode(56, 84.5, 'DPS29', 'DPS29')}
+
+              ${renderTrackNode(22, 91.2, 'DPS40', 'DPS40')}
+              ${renderTrackNode(28, 91.2, 'DPS39', 'DPS39')}
+              ${renderTrackNode(34, 91.2, 'DPS38', 'DPS38')}
+              ${renderTrackNode(42, 91.2, 'DPS37', 'DPS37')}
+              ${renderTrackNode(48, 91.2, 'DPS36', 'DPS36')}
+              ${renderTrackNode(54, 91.2, 'DPS35', 'DPS35')}
+
+              <!-- 8. [최하단 보라색 선로 (DPS55, DPS44, DPS42)] -->
+              ${renderTrackNode(10, 96.2, 'DPS55', 'DPS55')}
+              ${renderTrackNode(18, 96.2, 'DPS44', 'DPS44')}
+              ${renderTrackNode(65, 96.2, 'DPS42', 'DPS42')}
+
             </div>
-
-            <!-- ==================== [하단 역삼각형 선로 구역 (WCU12 | WCU10)] ==================== -->
-            <div class="flex flex-col items-center gap-1.5 pt-1 relative">
-              <div class="depot-wcu-label">WCU12 &nbsp;|&nbsp; WCU10</div>
-
-              <!-- 1단: DPS19 -->
-              <div class="flex items-center gap-4 border-b-2 border-amber-400 pb-1 px-28">
-                ${renderDpsBox('DPS19', 'DPS19')}
-              </div>
-
-              <!-- 2단: DPS21 | DPS20 -->
-              <div class="flex items-center gap-8 border-b-2 border-amber-400 pb-1 px-24">
-                ${renderDpsBox('DPS21', 'DPS21')}
-                ${renderDpsBox('DPS20', 'DPS20')}
-              </div>
-
-              <!-- 3단: DPS24 | DPS23, DPS22 -->
-              <div class="flex items-center gap-6 border-b-2 border-amber-400 pb-1 px-20">
-                ${renderDpsBox('DPS24', 'DPS24')}
-                <div class="flex gap-1.5">${renderDpsBox('DPS23', 'DPS23')}${renderDpsBox('DPS22', 'DPS22')}</div>
-              </div>
-
-              <!-- 4단: DPS28, DPS27 | DPS26, DPS25 -->
-              <div class="flex items-center gap-4 border-b-2 border-amber-400 pb-1 px-16">
-                <div class="flex gap-1.5">${renderDpsBox('DPS28', 'DPS28')}${renderDpsBox('DPS27', 'DPS27')}</div>
-                <div class="w-4"></div>
-                <div class="flex gap-1.5">${renderDpsBox('DPS26', 'DPS26')}${renderDpsBox('DPS25', 'DPS25')}</div>
-              </div>
-
-              <!-- 5단: DPS34, DPS33, DPS32 | DPS31, DPS30, DPS29 -->
-              <div class="flex items-center gap-4 border-b-2 border-amber-400 pb-1 px-12">
-                <div class="flex gap-1.5">${renderDpsBox('DPS34', 'DPS34')}${renderDpsBox('DPS33', 'DPS33')}${renderDpsBox('DPS32', 'DPS32')}</div>
-                <div class="w-3"></div>
-                <div class="flex gap-1.5">${renderDpsBox('DPS31', 'DPS31')}${renderDpsBox('DPS30', 'DPS30')}${renderDpsBox('DPS29', 'DPS29')}</div>
-              </div>
-
-              <!-- 6단: DPS40, DPS39, DPS38 | DPS37, DPS36, DPS35 + 우측 유치6 -->
-              <div class="flex items-center gap-4 border-b-2 border-amber-400 pb-1 px-8">
-                <div class="flex gap-1.5">${renderDpsBox('DPS40', 'DPS40')}${renderDpsBox('DPS39', 'DPS39')}${renderDpsBox('DPS38', 'DPS38')}</div>
-                <div class="w-3"></div>
-                <div class="flex gap-1.5">${renderDpsBox('DPS37', 'DPS37')}${renderDpsBox('DPS36', 'DPS36')}${renderDpsBox('DPS35', 'DPS35')}</div>
-                <div class="ml-6">${renderDpsBox('RIGHT_6', '유치6', '!w-16')}</div>
-              </div>
-
-              <!-- 최하단: DPS55, DPS44 | WCU12 WCU10 | DPS42 + 전체 회수 버튼 -->
-              <div class="flex items-center justify-between w-full px-4 pt-1">
-                <div class="flex gap-2">
-                  ${renderDpsBox('DPS55', 'DPS55')}
-                  ${renderDpsBox('DPS44', 'DPS44')}
-                </div>
-                <div class="depot-wcu-label">WCU12 &nbsp;|&nbsp; WCU10</div>
-                <div class="flex items-center gap-3">
-                  ${renderDpsBox('DPS42', 'DPS42')}
-                  <button onclick="resetDepotAllToMainLine()" class="px-2.5 py-1 bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-700 border border-slate-300 rounded text-[11px] font-black transition">
-                    <i class="fa-solid fa-rotate-left"></i> 선로 전체 비우기
-                  </button>
-                </div>
-              </div>
-            </div>
-
           </div>
         </div>
       `;
