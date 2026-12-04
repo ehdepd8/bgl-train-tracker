@@ -70,6 +70,16 @@
     @keyframes pulse-circular { 0%, 100% { border-color: #f97316; } 50% { border-color: #c2410c; } }
     .station-card.is-circular:not(.is-away) .station-status-overlay { display: flex; background-color: #ea580c; color: #ffffff; font-size: 11.5px; padding: 0 4px; }
     .station-card.is-away.is-circular .station-status-overlay { display: flex; background: linear-gradient(90deg, #1e293b 45%, #ea580c 55%); color: #ffffff; font-size: 10.5px; padding: 0 2px; }
+
+    /* 차량기지 실제 배선도 전용 스타일 */
+    .depot-slot-box { min-width: 56px; height: 26px; border: 1.5px solid #64748b; border-radius: 4px; background-color: #ffffff; font-size: 10.5px; font-family: monospace; font-weight: 800; color: #334155; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.12s ease; position: relative; padding: 0 3px; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+    .depot-slot-box:hover { border-color: #0284c7; background-color: #e0f2fe; transform: scale(1.05); z-index: 20; }
+    .depot-slot-box.drag-over { border: 2px dashed #ea580c !important; background-color: #ffedd5 !important; transform: scale(1.08); z-index: 30; }
+    .depot-train-pill { height: 22px; padding: 0 5px; border-radius: 4px; background: linear-gradient(180deg, #fef08a 0%, #facc15 100%); border: 1.5px solid #854d0e; color: #1e293b; font-weight: 900; font-size: 11.5px; display: inline-flex; align-items: center; justify-content: center; gap: 3px; cursor: grab; box-shadow: 0 1px 2px rgba(0,0,0,0.2); white-space: nowrap; }
+    .depot-train-pill:active { cursor: grabbing; transform: scale(0.95); }
+    .depot-train-pill.is-issue { background: linear-gradient(180deg, #fca5a5 0%, #ef4444 100%); border-color: #7f1d1d; color: #ffffff; animation: pulse-issue 1.2s infinite; }
+    .depot-train-pill.selected-chip { outline: 2.5px solid #0284c7; outline-offset: 1px; transform: scale(1.06); }
+    .depot-wcu-label { font-size: 10px; font-weight: 900; color: #0284c7; font-family: monospace; letter-spacing: 0.3px; }
   </style>
 </head>
 <body>
@@ -117,6 +127,10 @@
             <button onclick="switchTeam('team2')" id="tab-team2" class="team-tab-btn px-2.5 py-0.5 text-xs font-black rounded text-slate-600 hover:text-slate-900 border border-transparent">2팀</button>
             <button onclick="switchTeam('team3')" id="tab-team3" class="team-tab-btn px-2.5 py-0.5 text-xs font-black rounded text-slate-600 hover:text-slate-900 border border-transparent">3팀</button>
             <button onclick="switchTeam('team4')" id="tab-team4" class="team-tab-btn px-2.5 py-0.5 text-xs font-black rounded text-slate-600 hover:text-slate-900 border border-transparent">4팀</button>
+            <div class="w-px h-3.5 bg-slate-300 mx-0.5"></div>
+            <button onclick="switchTeam('depot')" id="tab-depot" class="team-tab-btn px-2.5 py-0.5 text-xs font-black rounded text-indigo-700 hover:text-indigo-950 border border-transparent flex items-center gap-1">
+              <i class="fa-solid fa-warehouse text-[10px]"></i> 기지
+            </button>
           </div>
 
           <button id="current-duty-badge" class="hidden items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 active:bg-emerald-200 border border-emerald-300 px-2 py-0.5 rounded text-xs transition cursor-pointer">
@@ -198,6 +212,9 @@
 
       <!-- 2. 중앙 메인: 동적으로 서버에서 생성되는 텅 빈 박스 -->
       <main id="main-grid" class="flex-1 matrix-layout-grid min-h-0 w-full"></main>
+
+      <!-- 3. 차량기지 선로 및 DPS 배치도 뷰 ('기지' 탭 클릭 시 표시) -->
+      <section id="depot-view" class="hidden flex-1 bg-white border-2 border-slate-400 rounded-lg p-2.5 shadow-xs min-h-0 w-full flex-col justify-between overflow-y-auto"></section>
 
     </div>
   </div>
@@ -511,6 +528,7 @@
     let sharedAwayList = [];
     let sharedStationIssues = []; 
     let sharedNoticeMemo = '';
+    let sharedDepotPositions = {};
     let isSavingToCloud = false;
 
     let teamsData = {
@@ -889,7 +907,7 @@
       const teamParam = urlParams.get('team');
       if (teamParam && ['1', '2', '3', '4'].includes(teamParam)) {
         currentTeamKey = `team${teamParam}`;
-      } else if (teamParam && ['team1', 'team2', 'team3', 'team4'].includes(teamParam)) {
+      } else if (teamParam && ['team1', 'team2', 'team3', 'team4', 'depot'].includes(teamParam)) {
         currentTeamKey = teamParam;
       } else {
         currentTeamKey = `team${getInitialOpenTeamNum()}`;
@@ -899,10 +917,31 @@
     function switchTeam(teamKey) {
       currentTeamKey = teamKey;
       selectedStaffIds.clear();
+      selectedDepotTrainNum = null;
 
       document.querySelectorAll('.team-tab-btn').forEach(btn => btn.classList.remove('active'));
       const activeBtn = document.getElementById(`tab-${teamKey}`);
       if (activeBtn) activeBtn.classList.add('active');
+
+      const mainGrid = document.getElementById('main-grid');
+      const depotView = document.getElementById('depot-view');
+
+      if (teamKey === 'depot') {
+        if (mainGrid) mainGrid.classList.add('hidden');
+        if (depotView) {
+          depotView.classList.remove('hidden');
+          depotView.classList.add('flex');
+        }
+        renderDepotView();
+        showToast('차량기지 선로 배치도로 전환되었습니다.');
+        return;
+      } else {
+        if (depotView) {
+          depotView.classList.add('hidden');
+          depotView.classList.remove('flex');
+        }
+        if (mainGrid) mainGrid.classList.remove('hidden');
+      }
 
       const teamNum = teamKey.replace('team', '');
       const modalTitle = document.getElementById('modal-team-title');
@@ -939,6 +978,7 @@
     }
 
     function syncCurrentTeamStaffToCloud() {
+      if (currentTeamKey === 'depot') return;
       isSavingToCloud = true;
       const rawList = teamsData[currentTeamKey].staff || [];
       const currentStaffList = rawList.map(s => ({
@@ -957,6 +997,7 @@
     }
 
     function syncCurrentTeamRideLogsToCloud() {
+      if (currentTeamKey === 'depot') return;
       const currentRideLogs = teamsData[currentTeamKey].rideLogs || [];
       localStorage.setItem(`bgl_ride_logs_${currentTeamKey}`, JSON.stringify(currentRideLogs));
       rootDbRef.child(currentTeamKey).child('rideLogs').set(currentRideLogs);
@@ -973,9 +1014,20 @@
           renderTrains25Grid();
           renderStaffAndStations();
           renderStatistics();
+          if (currentTeamKey === 'depot') renderDepotView();
         } else {
           syncTrainsToCloud();
         }
+      });
+
+      rootDbRef.child('shared_depot_positions').on('value', (snapshot) => {
+        const cloudDepot = snapshot.val();
+        if (cloudDepot && typeof cloudDepot === 'object') {
+          sharedDepotPositions = cloudDepot;
+        } else {
+          sharedDepotPositions = {};
+        }
+        if (currentTeamKey === 'depot') renderDepotView();
       });
 
       rootDbRef.child('shared_facilities').on('value', (snapshot) => {
@@ -1023,13 +1075,17 @@
       const initialTab = document.getElementById(`tab-${currentTeamKey}`);
       if (initialTab) initialTab.classList.add('active');
 
-      const teamNum = currentTeamKey.replace('team', '');
-      const modalTitle = document.getElementById('modal-team-title');
-      if (modalTitle) modalTitle.textContent = `${teamNum}팀`;
-      const logTitle = document.getElementById('team-ride-log-title');
-      if (logTitle) logTitle.textContent = `${teamNum}팀`;
-      const calLabel = document.getElementById('cal-team-label');
-      if (calLabel) calLabel.textContent = `${teamNum}팀`;
+      if (currentTeamKey === 'depot') {
+        switchTeam('depot');
+      } else {
+        const teamNum = currentTeamKey.replace('team', '');
+        const modalTitle = document.getElementById('modal-team-title');
+        if (modalTitle) modalTitle.textContent = `${teamNum}팀`;
+        const logTitle = document.getElementById('team-ride-log-title');
+        if (logTitle) logTitle.textContent = `${teamNum}팀`;
+        const calLabel = document.getElementById('cal-team-label');
+        if (calLabel) calLabel.textContent = `${teamNum}팀`;
+      }
     }
 
     function renderNoticeMemoList() {
@@ -1146,6 +1202,10 @@
     }
 
     function resetCurrentTeamOnly() {
+      if (currentTeamKey === 'depot') {
+        resetDepotAllToMainLine();
+        return;
+      }
       const teamNum = currentTeamKey.replace('team', '');
       if (!confirm(`현재 [${teamNum}팀] 근무자 전원을 [미배치 (대기함)]으로 이동시키겠습니까?\n\n- 다른 팀의 근무자 배치 및 탑승기록은 유지됩니다.\n- 공통 열차/역사 시설 상태는 그대로 유지됩니다.`)) return;
 
@@ -1201,7 +1261,6 @@
     }
 
     function onStationHeaderClicked(zoneId, e) {
-      // 1) Shift + 클릭: 시작역 ~ 끝역 구간 다중 선택
       if (e && e.shiftKey) {
         const cards = getAllValidStationCards();
         const endIdx = cards.findIndex(c => c.getAttribute('data-zone-id') === zoneId);
@@ -1227,7 +1286,6 @@
         return;
       }
 
-      // 2) Ctrl + 클릭: 개별 역사 추가/해제
       if (e && (e.ctrlKey || e.metaKey)) {
         if (selectedStationIds.has(zoneId)) {
           selectedStationIds.delete(zoneId);
@@ -1239,7 +1297,6 @@
         return;
       }
 
-      // 3) 일반 클릭 / 더블클릭 판별
       const now = Date.now();
       const lastTime = lastStationClickTimes[zoneId] || 0;
       const timeDiff = now - lastTime;
@@ -1585,10 +1642,17 @@
       renderNoticeMemoList();
       syncTrainsToCloud();
       syncFacilityStatusToCloud();
+      if (currentTeamKey === 'depot') renderDepotView();
       showToast(`⚠️ ${tr.name} 불량 등록 완료 (${detailText})`);
     }
 
     function render() {
+      if (currentTeamKey === 'depot') {
+        renderTrains25Grid();
+        renderStatistics();
+        renderDepotView();
+        return;
+      }
       renderTrains25Grid();
       renderStaffAndStations();
       renderStatistics();
@@ -1612,7 +1676,8 @@
       if (!container) return;
       container.innerHTML = '';
 
-      const currentStaff = teamsData[currentTeamKey].staff || [];
+      const refTeamKey = (currentTeamKey === 'depot') ? `team${getInitialOpenTeamNum()}` : currentTeamKey;
+      const currentStaff = (teamsData[refTeamKey] && teamsData[refTeamKey].staff) ? teamsData[refTeamKey].staff : [];
       const sortedTrains = getSortedTrains();
 
       sortedTrains.forEach(t => {
@@ -1654,7 +1719,7 @@
         dropzone.className = 'station-dropzone flex-1 flex flex-col items-center justify-center p-0.5 overflow-hidden cursor-pointer';
 
         dropzone.onclick = (e) => {
-          if (selectedStaffIds.size > 0 && !e.target.closest('.nametag')) {
+          if (selectedStaffIds.size > 0 && !e.target.closest('.nametag') && currentTeamKey !== 'depot') {
             e.stopPropagation();
             const currentStaffList = teamsData[currentTeamKey].staff || [];
             let movedCount = 0;
@@ -1698,6 +1763,7 @@
       renderStaffAndStations();
       renderStatistics();
       syncTrainsToCloud();
+      if (currentTeamKey === 'depot') renderDepotView();
       showToast(`${tr.num}편성 [${tr.status === 'active' ? '본선운행' : '기지대기'}] 상태로 전환`);
     }
 
@@ -1718,6 +1784,7 @@
         renderNoticeMemoList();
         syncTrainsToCloud();
         syncFacilityStatusToCloud();
+        if (currentTeamKey === 'depot') renderDepotView();
         showToast(`${train.name} 불량이 해제되어 정상 복구되었습니다.`);
         return;
       }
@@ -1850,6 +1917,10 @@
         showToast('클립보드에 복사된 근무자가 없습니다.');
         return;
       }
+      if (currentTeamKey === 'depot') {
+        showToast('기지 화면에서는 붙여넣을 수 없습니다. 팀 탭을 선택하세요.');
+        return;
+      }
       const currentStaffList = teamsData[currentTeamKey].staff || [];
       let pastedCount = 0;
       staffClipboardArray.forEach((sourceStaff, index) => {
@@ -1881,8 +1952,10 @@
         selectedStaffIds.clear();
         selectedStationIds.clear();
         lastStationAnchorId = null;
+        selectedDepotTrainNum = null;
         renderStaffAndStations();
         updateStationSelectionUI();
+        if (currentTeamKey === 'depot') renderDepotView();
       }
     });
 
@@ -2005,7 +2078,9 @@
         }
       });
 
-      const currentStaff = teamsData[currentTeamKey].staff || [];
+      const refTeamKey = (currentTeamKey === 'depot') ? `team${getInitialOpenTeamNum()}` : currentTeamKey;
+      const currentStaff = (teamsData[refTeamKey] && teamsData[refTeamKey].staff) ? teamsData[refTeamKey].staff : [];
+
       currentStaff.forEach(staff => {
         const targetDropzone = document.querySelector(`[data-zone-id="${staff.location}"] .station-dropzone`);
         if (targetDropzone) {
@@ -2225,6 +2300,7 @@
 
     let lastRideLogsSignature = '';
     function renderRideLogs() {
+      if (currentTeamKey === 'depot') return;
       const container = document.getElementById('train-ride-logs');
       if (!container) return;
       const rawRideLogs = teamsData[currentTeamKey].rideLogs || [];
@@ -2272,7 +2348,9 @@
       document.getElementById('stat-issue').textContent = sharedTrains.filter(t => t.status === 'issue').length;
       document.getElementById('stat-station-issue').textContent = `${sharedStationIssues.length}개역`;
 
-      const currentStaff = teamsData[currentTeamKey].staff || [];
+      const refTeamKey = (currentTeamKey === 'depot') ? `team${getInitialOpenTeamNum()}` : currentTeamKey;
+      const currentStaff = (teamsData[refTeamKey] && teamsData[refTeamKey].staff) ? teamsData[refTeamKey].staff : [];
+
       const badgeOff = document.getElementById('badge-off-count');
       if (badgeOff) badgeOff.textContent = `${currentStaff.filter(s => s.location === '휴무자').length}명`;
       const badgeHq = document.getElementById('badge-hq-count');
@@ -2321,6 +2399,10 @@
     }
 
     function openAddModal() {
+      if (currentTeamKey === 'depot') {
+        showToast('근무자 등록은 팀 탭(1팀~4팀)에서 진행해 주세요.');
+        return;
+      }
       document.getElementById('add-modal').classList.remove('hidden');
       document.getElementById('add-modal').classList.add('flex');
     }
@@ -2393,6 +2475,10 @@
     }
 
     function openCalendarDialog() {
+      if (currentTeamKey === 'depot') {
+        showToast('팀별 자동배치는 1팀~4팀 탭에서 실행해 주세요.');
+        return;
+      }
       const now = new Date();
       calCurrentYear = now.getFullYear(); calCurrentMonth = now.getMonth();
       calSelectedDateStr = `${calCurrentYear}-${String(calCurrentMonth + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -2682,6 +2768,347 @@
     window.addEventListener('touchend', (e) => {
       if (e.touches.length < 2) initialPinchDistance = null;
     });
+
+    // =============================================================
+    // ★ 차량기지(DEPOT) 실제 배선도 및 DPS 열차 배치 로직
+    // =============================================================
+    let selectedDepotTrainNum = null;
+
+    function syncDepotPositionsToCloud() {
+      rootDbRef.child('shared_depot_positions').set(sharedDepotPositions);
+    }
+
+    function resetDepotAllToMainLine() {
+      if (!confirm('기지 선로(DPS/검수고)에 배치된 모든 열차를 회수하여 대기 상태로 초기화하시겠습니까?')) return;
+      sharedDepotPositions = {};
+      selectedDepotTrainNum = null;
+      syncDepotPositionsToCloud();
+      renderDepotView();
+      showToast('기지 선로가 모두 비워졌습니다.');
+    }
+
+    function findSlotKeyByTrainNum(trainNum) {
+      for (const [k, v] of Object.entries(sharedDepotPositions || {})) {
+        if (Number(v) === Number(trainNum)) return k;
+      }
+      return null;
+    }
+
+    function placeTrainInDepotSlot(trainNum, targetSlotKey) {
+      if (!trainNum || !targetSlotKey) return;
+      const num = Number(trainNum);
+
+      const prevSlot = findSlotKeyByTrainNum(num);
+      if (prevSlot) delete sharedDepotPositions[prevSlot];
+
+      sharedDepotPositions[targetSlotKey] = num;
+      selectedDepotTrainNum = null;
+
+      syncDepotPositionsToCloud();
+      renderDepotView();
+      showToast(`#${String(num).padStart(2, '0')}편성이 [${targetSlotKey}] 위치에 배치되었습니다.`);
+    }
+
+    function removeTrainFromDepotSlot(trainNum) {
+      const prevSlot = findSlotKeyByTrainNum(trainNum);
+      if (prevSlot) {
+        delete sharedDepotPositions[prevSlot];
+        selectedDepotTrainNum = null;
+        syncDepotPositionsToCloud();
+        renderDepotView();
+        showToast(`#${String(trainNum).padStart(2, '0')}편성이 선로에서 회수되었습니다.`);
+      }
+    }
+
+    function buildTrainPillHtml(trainNum) {
+      const num = Number(trainNum);
+      const label = `#${String(num).padStart(2, '0')}`;
+      const trainObj = sharedTrains.find(t => t.num === num);
+      const isIssue = trainObj && trainObj.status === 'issue';
+      const isSel = (Number(selectedDepotTrainNum) === num);
+
+      return `
+        <div draggable="true"
+             ondragstart="event.stopPropagation(); event.dataTransfer.setData('text/depot-train', '${num}');"
+             onclick="event.stopPropagation(); onDepotTrainPillClick(${num});"
+             title="드래그하거나 클릭 후 원하는 DPS 칸을 클릭하세요"
+             class="depot-train-pill ${isIssue ? 'is-issue' : ''} ${isSel ? 'selected-chip' : ''}">
+          <i class="fa-solid fa-train text-[10px]"></i>
+          <span>${label}</span>
+        </div>
+      `;
+    }
+
+    function onDepotTrainPillClick(trainNum) {
+      if (Number(selectedDepotTrainNum) === Number(trainNum)) {
+        selectedDepotTrainNum = null;
+      } else {
+        selectedDepotTrainNum = Number(trainNum);
+        showToast(`#${String(trainNum).padStart(2, '0')}편성 선택됨 — 배치할 DPS 칸을 클릭하세요.`);
+      }
+      renderDepotView();
+    }
+
+    function onDepotBoxClick(slotKey) {
+      if (selectedDepotTrainNum) {
+        placeTrainInDepotSlot(selectedDepotTrainNum, slotKey);
+      }
+    }
+
+    function handleDepotBoxDrop(e, targetSlotKey) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('drag-over');
+      const trainNum = e.dataTransfer.getData('text/depot-train');
+      if (trainNum) placeTrainInDepotSlot(trainNum, targetSlotKey);
+    }
+
+    function renderDpsBox(slotKey, displayLabel, extraClass = '') {
+      const assignedTrain = (sharedDepotPositions || {})[slotKey];
+      const labelText = displayLabel || slotKey;
+
+      return `
+        <div class="depot-slot-box ${extraClass}"
+             onclick="onDepotBoxClick('${slotKey}')"
+             ondragover="event.preventDefault(); this.classList.add('drag-over');"
+             ondragleave="this.classList.remove('drag-over');"
+             ondrop="handleDepotBoxDrop(event, '${slotKey}')">
+          ${assignedTrain ? buildTrainPillHtml(assignedTrain) : `<span>${labelText}</span>`}
+        </div>
+      `;
+    }
+
+    function renderDepotView() {
+      const container = document.getElementById('depot-view');
+      if (!container) return;
+
+      const placedTrainSet = new Set(Object.values(sharedDepotPositions || {}).map(v => Number(v)));
+      const unplacedTrains = Array.from({ length: 25 }, (_, i) => i + 1).filter(n => !placedTrainSet.has(n));
+
+      const html = `
+        <div class="flex gap-3 h-full min-h-[680px] select-none">
+          
+          <!-- [좌측 열차 아이콘 대기함]: 선로에 들어가지 않은 열차들 -->
+          <div class="w-[105px] bg-slate-50 border-2 border-slate-300 rounded-xl p-2 flex flex-col shrink-0"
+               ondragover="event.preventDefault(); this.classList.add('bg-sky-50');"
+               ondragleave="this.classList.remove('bg-sky-50');"
+               ondrop="event.preventDefault(); this.classList.remove('bg-sky-50'); const t = event.dataTransfer.getData('text/depot-train'); if(t) removeTrainFromDepotSlot(t);">
+            <div class="text-center font-black text-xs text-slate-800 border-b border-slate-300 pb-1.5 mb-2">
+              대기 열차 <span class="text-blue-600">(${unplacedTrains.length})</span>
+            </div>
+            <div class="flex-1 overflow-y-auto custom-scroll flex flex-col gap-1.5 items-center py-0.5">
+              ${unplacedTrains.map(num => buildTrainPillHtml(num)).join('')}
+              ${unplacedTrains.length === 0 ? `<span class="text-[10px] text-slate-400 text-center mt-4">전 편성<br>선로 배치됨</span>` : ''}
+            </div>
+            <div class="text-[9.5px] text-slate-400 text-center border-t border-slate-200 pt-1 mt-1 leading-tight">
+              선로에서 이곳으로<br>끌어오면 회수됨
+            </div>
+          </div>
+
+          <!-- [중앙~우측 메인 기지 배선도 도면] -->
+          <div class="flex-1 bg-white border-2 border-slate-300 rounded-xl p-3 flex flex-col justify-between relative overflow-x-auto">
+            
+            <!-- 최상단: 주의 배너 & 우측 상단 [본선] 1~25 현황판 -->
+            <div class="flex items-start justify-between gap-2 mb-1">
+              <div class="flex items-center gap-2">
+                <span class="bg-indigo-700 text-white px-2.5 py-1 rounded font-black text-xs">차량기지 선로 배치도</span>
+                <span class="text-[11px] text-slate-500 font-bold">※ 열차를 드래그하거나 클릭해서 DPS · 검수고 칸에 배치하세요.</span>
+              </div>
+
+              <div class="flex items-start gap-3">
+                <div class="flex items-center gap-1.5 bg-amber-100 border-2 border-amber-400 px-2.5 py-1 rounded-lg shadow-2xs">
+                  <span class="bg-amber-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded">사고복구자</span>
+                  <span class="font-black text-xs text-rose-700">기지관제 외 조작금지!</span>
+                </div>
+
+                <!-- 우측 상단 [본선] 5x5 편성 미니 테이블 -->
+                <div class="border-2 border-sky-700 rounded-md overflow-hidden bg-white shadow-xs"
+                     ondragover="event.preventDefault();"
+                     ondrop="event.preventDefault(); const t = event.dataTransfer.getData('text/depot-train'); if(t) removeTrainFromDepotSlot(t);">
+                  <div class="bg-sky-700 text-white text-center font-black text-xs py-0.5 tracking-widest">본 선 (회수함)</div>
+                  <div class="grid grid-cols-5 gap-0.5 p-1 bg-slate-100">
+                    ${Array.from({ length: 25 }, (_, i) => i + 1).map(n => {
+                      const inDepot = placedTrainSet.has(n);
+                      const tr = sharedTrains.find(t => t.num === n);
+                      const isIssue = tr && tr.status === 'issue';
+                      return `
+                        <div class="w-9 h-4 text-[10px] font-mono font-black flex items-center justify-center rounded-xs border ${
+                          isIssue ? 'bg-rose-600 text-white border-rose-800' : (inDepot ? 'bg-amber-200 text-slate-900 border-amber-500' : 'bg-white text-slate-500 border-slate-300')
+                        }">#${String(n).padStart(2, '0')}</div>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ==================== [상단 사다리꼴 선로 구역 (WCU15 | WCU14)] ==================== -->
+            <div class="flex flex-col items-center gap-1.5 py-1 border-b-2 border-rose-400 relative">
+              <div class="depot-wcu-label">WCU15 &nbsp;|&nbsp; WCU14</div>
+              
+              <!-- 1단: DPS16 | DPS15 -->
+              <div class="flex items-center gap-6 border-t-2 border-rose-400 pt-1 px-8">
+                ${renderDpsBox('DPS16', 'DPS16')}
+                ${renderDpsBox('DPS15', 'DPS15')}
+              </div>
+
+              <!-- 2단: DPS14, DPS13 | DPS12 -->
+              <div class="flex items-center gap-4 border-t-2 border-rose-400 pt-1 px-12">
+                <div class="flex gap-1.5">${renderDpsBox('DPS14', 'DPS14')}${renderDpsBox('DPS13', 'DPS13')}</div>
+                <div class="w-4"></div>
+                ${renderDpsBox('DPS12', 'DPS12')}
+              </div>
+
+              <!-- 3단: DPS11, DPS10 | DPS09, DPS08 -->
+              <div class="flex items-center gap-4 border-t-2 border-rose-400 pt-1 px-16">
+                <div class="flex gap-1.5">${renderDpsBox('DPS11', 'DPS11')}${renderDpsBox('DPS10', 'DPS10')}</div>
+                <div class="w-4"></div>
+                <div class="flex gap-1.5">${renderDpsBox('DPS09', 'DPS09')}${renderDpsBox('DPS08', 'DPS08')}</div>
+              </div>
+
+              <!-- 4단: DPS07, DPS06 | DPS05, DPS04, DPS03, DPS02, DPS01 -->
+              <div class="flex items-center gap-3 border-t-2 border-rose-400 pt-1 px-20">
+                <div class="flex gap-1.5">${renderDpsBox('DPS07', 'DPS07')}${renderDpsBox('DPS06', 'DPS06')}</div>
+                <div class="w-3"></div>
+                <div class="flex gap-1.5">
+                  ${renderDpsBox('DPS05', 'DPS05')}${renderDpsBox('DPS04', 'DPS04')}${renderDpsBox('DPS03', 'DPS03')}${renderDpsBox('DPS02', 'DPS02')}${renderDpsBox('DPS01', 'DPS01')}
+                </div>
+              </div>
+            </div>
+
+            <!-- ==================== [중앙 직선 선로 & 검수고 / 우측 유치선 구역] ==================== -->
+            <div class="grid grid-cols-12 gap-2 items-center py-2 border-b-2 border-amber-400 bg-slate-50/50 px-2 rounded">
+              
+              <!-- 좌측 모터카 A/B & DPS51, DPS50 -->
+              <div class="col-span-3 flex flex-col gap-1.5">
+                <div class="flex gap-1.5">
+                  ${renderDpsBox('DPS51', 'DPS51')}
+                  ${renderDpsBox('DPS50', 'DPS50')}
+                </div>
+                <div class="border-2 border-amber-500 bg-amber-50 rounded p-1.5 flex flex-col gap-1">
+                  <div class="text-[10px] font-black text-amber-900">모터카 유치선</div>
+                  ${renderDpsBox('모터카A', '모터카A', '!bg-amber-100 !border-amber-500')}
+                  ${renderDpsBox('모터카B', '모터카B', '!bg-amber-100 !border-amber-500')}
+                </div>
+              </div>
+
+              <!-- 중앙 세척고 · DPS52 · DPS49 · 도착검수고1 · 도착검수고2 · DPS48 -->
+              <div class="col-span-5 flex flex-col items-center gap-1.5">
+                <div class="depot-wcu-label">WCU15 &nbsp;|&nbsp; WCU16</div>
+                <div class="flex items-center gap-2 w-full justify-center">
+                  ${renderDpsBox('세척고', '세척고', '!w-20 !bg-cyan-50 !border-cyan-500')}
+                  ${renderDpsBox('DPS52', 'DPS52')}
+                  <div class="flex flex-col gap-1">
+                    ${renderDpsBox('도착검수고1', '도착검수고1', '!w-24 !bg-sky-50 !border-sky-500')}
+                    ${renderDpsBox('도착검수고2', '도착검수고2', '!w-24 !bg-sky-50 !border-sky-500')}
+                  </div>
+                </div>
+                <div class="flex items-center gap-6">
+                  ${renderDpsBox('DPS49', 'DPS49')}
+                  ${renderDpsBox('DPS48', 'DPS48')}
+                </div>
+                <div class="depot-wcu-label">WCU15 &nbsp;|&nbsp; WCU13</div>
+              </div>
+
+              <!-- 우측 유치선 & DEPOT/Main Line -->
+              <div class="col-span-4 flex items-center justify-between gap-2 border-l-2 border-slate-300 pl-2">
+                <div class="flex flex-col gap-1">
+                  ${renderDpsBox('RIGHT_1', '유치1', '!w-16')}
+                  ${renderDpsBox('RIGHT_2', '유치2', '!w-16')}
+                  ${renderDpsBox('RIGHT_3', '유치3', '!w-16')}
+                  ${renderDpsBox('RIGHT_4', '유치4', '!w-16')}
+                  ${renderDpsBox('임시1', '임시1', '!w-16 !bg-slate-100')}
+                  ${renderDpsBox('RIGHT_5', '유치5', '!w-16')}
+                </div>
+
+                <!-- DEPOT / Main Line / PS 1~4 분기 표시 -->
+                <div class="flex flex-col items-center gap-2 text-center">
+                  <div class="border border-slate-300 rounded p-1.5 bg-white shadow-2xs">
+                    <div class="text-[10px] font-black text-slate-700">DEPOT &nbsp;|&nbsp; <span class="text-emerald-700">Main Line</span></div>
+                    <div class="depot-wcu-label">WCU14 &nbsp;|&nbsp; WCU8</div>
+                    <div class="flex gap-1 mt-1 justify-center">
+                      <span class="px-1.5 py-0.5 bg-slate-100 border border-slate-400 rounded text-[9.5px] font-mono font-bold">PS 11</span>
+                      <span class="px-1.5 py-0.5 bg-slate-100 border border-slate-400 rounded text-[9.5px] font-mono font-bold">PS 10</span>
+                    </div>
+                  </div>
+
+                  <div class="border-2 border-rose-300 bg-rose-50/60 rounded p-1.5">
+                    <div class="bg-rose-500 text-white text-[10px] font-black px-2 py-0.5 rounded mb-1">주박지</div>
+                    <div class="grid grid-cols-2 gap-1 text-[9.5px] font-mono font-bold">
+                      <span class="px-1.5 py-0.5 bg-white border border-slate-400 rounded">PS 4</span>
+                      <span class="px-1.5 py-0.5 bg-white border border-slate-400 rounded">PS 3</span>
+                      <span class="px-1.5 py-0.5 bg-white border border-slate-400 rounded">PS 2</span>
+                      <span class="px-1.5 py-0.5 bg-white border border-slate-400 rounded">PS 1</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ==================== [하단 역삼각형 선로 구역 (WCU12 | WCU10)] ==================== -->
+            <div class="flex flex-col items-center gap-1.5 pt-1 relative">
+              <div class="depot-wcu-label">WCU12 &nbsp;|&nbsp; WCU10</div>
+
+              <!-- 1단: DPS19 -->
+              <div class="flex items-center gap-4 border-b-2 border-amber-400 pb-1 px-28">
+                ${renderDpsBox('DPS19', 'DPS19')}
+              </div>
+
+              <!-- 2단: DPS21 | DPS20 -->
+              <div class="flex items-center gap-8 border-b-2 border-amber-400 pb-1 px-24">
+                ${renderDpsBox('DPS21', 'DPS21')}
+                ${renderDpsBox('DPS20', 'DPS20')}
+              </div>
+
+              <!-- 3단: DPS24 | DPS23, DPS22 -->
+              <div class="flex items-center gap-6 border-b-2 border-amber-400 pb-1 px-20">
+                ${renderDpsBox('DPS24', 'DPS24')}
+                <div class="flex gap-1.5">${renderDpsBox('DPS23', 'DPS23')}${renderDpsBox('DPS22', 'DPS22')}</div>
+              </div>
+
+              <!-- 4단: DPS28, DPS27 | DPS26, DPS25 -->
+              <div class="flex items-center gap-4 border-b-2 border-amber-400 pb-1 px-16">
+                <div class="flex gap-1.5">${renderDpsBox('DPS28', 'DPS28')}${renderDpsBox('DPS27', 'DPS27')}</div>
+                <div class="w-4"></div>
+                <div class="flex gap-1.5">${renderDpsBox('DPS26', 'DPS26')}${renderDpsBox('DPS25', 'DPS25')}</div>
+              </div>
+
+              <!-- 5단: DPS34, DPS33, DPS32 | DPS31, DPS30, DPS29 -->
+              <div class="flex items-center gap-4 border-b-2 border-amber-400 pb-1 px-12">
+                <div class="flex gap-1.5">${renderDpsBox('DPS34', 'DPS34')}${renderDpsBox('DPS33', 'DPS33')}${renderDpsBox('DPS32', 'DPS32')}</div>
+                <div class="w-3"></div>
+                <div class="flex gap-1.5">${renderDpsBox('DPS31', 'DPS31')}${renderDpsBox('DPS30', 'DPS30')}${renderDpsBox('DPS29', 'DPS29')}</div>
+              </div>
+
+              <!-- 6단: DPS40, DPS39, DPS38 | DPS37, DPS36, DPS35 + 우측 유치6 -->
+              <div class="flex items-center gap-4 border-b-2 border-amber-400 pb-1 px-8">
+                <div class="flex gap-1.5">${renderDpsBox('DPS40', 'DPS40')}${renderDpsBox('DPS39', 'DPS39')}${renderDpsBox('DPS38', 'DPS38')}</div>
+                <div class="w-3"></div>
+                <div class="flex gap-1.5">${renderDpsBox('DPS37', 'DPS37')}${renderDpsBox('DPS36', 'DPS36')}${renderDpsBox('DPS35', 'DPS35')}</div>
+                <div class="ml-6">${renderDpsBox('RIGHT_6', '유치6', '!w-16')}</div>
+              </div>
+
+              <!-- 최하단: DPS55, DPS44 | WCU12 WCU10 | DPS42 + 전체 회수 버튼 -->
+              <div class="flex items-center justify-between w-full px-4 pt-1">
+                <div class="flex gap-2">
+                  ${renderDpsBox('DPS55', 'DPS55')}
+                  ${renderDpsBox('DPS44', 'DPS44')}
+                </div>
+                <div class="depot-wcu-label">WCU12 &nbsp;|&nbsp; WCU10</div>
+                <div class="flex items-center gap-3">
+                  ${renderDpsBox('DPS42', 'DPS42')}
+                  <button onclick="resetDepotAllToMainLine()" class="px-2.5 py-1 bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-700 border border-slate-300 rounded text-[11px] font-black transition">
+                    <i class="fa-solid fa-rotate-left"></i> 선로 전체 비우기
+                  </button>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      `;
+
+      container.innerHTML = html;
+    }
 
     window.onload = function() {
       checkAuthOnLoad();
