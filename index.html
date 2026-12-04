@@ -2959,7 +2959,7 @@
           <div class="w-[105px] bg-slate-50 border-2 border-slate-300 rounded-xl p-2 flex flex-col shrink-0"
                ondragover="event.preventDefault(); this.classList.add('bg-sky-50');"
                ondragleave="this.classList.remove('bg-sky-50');"
-               ondrop="event.preventDefault(); this.classList.remove('bg-sky-50'); const t = event.dataTransfer.getData('text/depot-train'); if(t) removeTrainFromDepotSlot(t);">
+               ondrop="event.preventDefault(); this.classList.remove('bg-sky-50'); const t = event.dataTransfer.getData('text/depot-train') || event.dataTransfer.getData('text/plain') || draggedDepotTrainNum; if(t) removeTrainFromDepotSlot(t);">
             <div class="text-center font-black text-xs text-slate-800 border-b border-slate-300 pb-1.5 mb-2">
               기지 대기 <span class="text-blue-600">(${unplacedTrains.length})</span>
             </div>
@@ -3087,21 +3087,21 @@
               </svg>
 
               <!-- 2. 상단 경고 배너 & 우측 [본 선] -->
-              <div class="depot-node" style="left:1430px; top:26px;">
+              <div class="depot-node" style="left:1455px; top:26px;">
                 <div class="flex items-center gap-1.5 bg-amber-100 border-2 border-amber-400 px-2.5 py-0.5 rounded shadow-2xs whitespace-nowrap">
                   <span class="bg-amber-500 text-white text-[10px] font-black px-1.5 rounded">사고복구차</span>
                   <span class="font-black text-xs text-rose-700">기지관제 외 조작금지!</span>
                 </div>
               </div>
 
-              <div class="depot-node" style="left:1475px; top:128px;"
+              <div class="depot-node" style="left:1455px; top:142px;"
                    onclick="if(selectedDepotTrainNum) moveTrainToMainLine(selectedDepotTrainNum);"
                    ondragover="event.preventDefault(); this.firstElementChild.classList.add('ring-4','ring-emerald-400');"
                    ondragleave="this.firstElementChild.classList.remove('ring-4','ring-emerald-400');"
-                   ondrop="event.preventDefault(); this.firstElementChild.classList.remove('ring-4','ring-emerald-400'); const t = event.dataTransfer.getData('text/depot-train'); if(t) moveTrainToMainLine(t);">
-                <div class="border-2 border-sky-700 rounded-md overflow-hidden bg-white shadow-xs transition">
-                  <div class="bg-sky-700 text-white text-center font-black text-xs py-0.5 tracking-widest">본 선 (${activeMainLineSet.size}편성 운행중)</div>
-                  <div class="grid grid-cols-5 gap-1 p-1.5 bg-slate-100">
+                   ondrop="event.preventDefault(); this.firstElementChild.classList.remove('ring-4','ring-emerald-400'); const t = event.dataTransfer.getData('text/depot-train') || event.dataTransfer.getData('text/plain') || draggedDepotTrainNum; if(t) moveTrainToMainLine(t);">
+                <div class="border-2 border-sky-700 rounded-lg overflow-hidden bg-white shadow-sm transition">
+                  <div class="bg-sky-700 text-white text-center font-black text-sm py-1 tracking-widest">본 선 (${activeMainLineSet.size}편성 운행중)</div>
+                  <div class="grid grid-cols-5 gap-1.5 p-2 bg-slate-100">
                     ${Array.from({ length: 25 }, (_, i) => i + 1).map(n => {
                       const isMainLine = activeMainLineSet.has(n);
                       const inDepot = placedTrainSet.has(n);
@@ -3110,10 +3110,11 @@
                       const isSel = (Number(selectedDepotTrainNum) === n);
                       return `
                         <div draggable="${isMainLine ? 'true' : 'false'}"
-                             ondragstart="event.stopPropagation(); event.dataTransfer.setData('text/depot-train', '${n}');"
+                             ondragstart="event.stopPropagation(); draggedDepotTrainNum = '${n}'; event.dataTransfer.setData('text/plain', '${n}'); event.dataTransfer.setData('text/depot-train', '${n}');"
+                             ondragend="draggedDepotTrainNum = null;"
                              onclick="event.stopPropagation(); if(${isMainLine}) { onDepotTrainPillClick(${n}); } else { moveTrainToMainLine(${n}); }"
                              title="${isMainLine ? '본선 운행중 (드래그/클릭하여 기지 선로로 입고)' : '클릭 시 본선 출고 (1~4팀 연동)'}"
-                             class="w-10 h-5 text-[10.5px] font-mono font-black flex items-center justify-center rounded-xs border cursor-pointer transition ${
+                             class="w-12 h-7 text-xs font-mono font-black flex items-center justify-center rounded border cursor-pointer transition ${
                           isSel ? 'ring-2 ring-orange-500 scale-105 z-10' : ''
                         } ${
                           isIssue ? 'bg-rose-600 text-white border-rose-800'
@@ -3190,14 +3191,14 @@
               ${renderTrackNodePx(1510, 318, 'PS11', 'PS 11', '!bg-slate-100')}
               ${renderTrackNodePx(1510, 382, 'PS10', 'PS 10', '!bg-slate-100')}
 
-              <div class="depot-node" style="left:1495px; top:515px;">
-                <div class="border-2 border-rose-400 bg-rose-50/70 rounded-md p-2 text-center shadow-2xs">
-                  <div class="bg-rose-500 text-white text-[11px] font-black px-2 py-0.5 rounded mb-1.5">주 박 지</div>
-                  <div class="grid grid-cols-2 gap-1.5">
-                    ${renderDpsBox('PS4', 'PS 4', '!min-w-[50px] !h-6')}
-                    ${renderDpsBox('PS3', 'PS 3', '!min-w-[50px] !h-6')}
-                    ${renderDpsBox('PS2', 'PS 2', '!min-w-[50px] !h-6')}
-                    ${renderDpsBox('PS1', 'PS 1', '!min-w-[50px] !h-6')}
+              <div class="depot-node" style="left:1495px; top:535px;">
+                <div class="border-2 border-rose-400 bg-rose-50/70 rounded-lg p-3 text-center shadow-sm">
+                  <div class="bg-rose-500 text-white text-sm font-black px-3 py-1 rounded mb-2.5 tracking-widest">주 박 지</div>
+                  <div class="grid grid-cols-2 gap-2">
+                    ${renderDpsBox('PS4', 'PS 4', '!min-w-[74px] !h-8 !text-xs')}
+                    ${renderDpsBox('PS3', 'PS 3', '!min-w-[74px] !h-8 !text-xs')}
+                    ${renderDpsBox('PS2', 'PS 2', '!min-w-[74px] !h-8 !text-xs')}
+                    ${renderDpsBox('PS1', 'PS 1', '!min-w-[74px] !h-8 !text-xs')}
                   </div>
                 </div>
               </div>
