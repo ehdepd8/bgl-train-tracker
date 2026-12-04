@@ -2954,25 +2954,8 @@
 
       const html = `
         <div class="flex gap-3 h-full min-h-[850px] select-none">
-          
-          <!-- [좌측 열차 대기함] -->
-          <div class="w-[105px] bg-slate-50 border-2 border-slate-300 rounded-xl p-2 flex flex-col shrink-0"
-               ondragover="event.preventDefault(); this.classList.add('bg-sky-50');"
-               ondragleave="this.classList.remove('bg-sky-50');"
-               ondrop="event.preventDefault(); this.classList.remove('bg-sky-50'); const t = event.dataTransfer.getData('text/depot-train') || event.dataTransfer.getData('text/plain') || draggedDepotTrainNum; if(t) removeTrainFromDepotSlot(t);">
-            <div class="text-center font-black text-xs text-slate-800 border-b border-slate-300 pb-1.5 mb-2">
-              기지 대기 <span class="text-blue-600">(${unplacedTrains.length})</span>
-            </div>
-            <div class="flex-1 overflow-y-auto custom-scroll flex flex-col gap-1.5 items-center py-0.5">
-              ${unplacedTrains.map(num => buildTrainPillHtml(num)).join('')}
-              ${unplacedTrains.length === 0 ? `<span class="text-[10px] text-slate-400 text-center mt-4">미배치<br>열차 없음</span>` : ''}
-            </div>
-            <button onclick="resetDepotAllToMainLine()" class="mt-2 py-1 bg-slate-200 hover:bg-rose-100 text-slate-700 hover:text-rose-700 rounded text-[10px] font-black transition">
-              <i class="fa-solid fa-rotate-left"></i> 선로 비우기
-            </button>
-          </div>
 
-          <!-- [우측 메인: 1680x840 위아래 꽉 찬 배선도 SVG + 네모칸] -->
+          <!-- [좌측 메인: 1680x840 배선도 SVG + 네모칸] -->
           <div class="flex-1 overflow-auto custom-scroll">
             <div class="depot-diagram-canvas" style="height: 840px;">
 
@@ -3113,7 +3096,7 @@
                              ondragstart="event.stopPropagation(); draggedDepotTrainNum = '${n}'; event.dataTransfer.setData('text/plain', '${n}'); event.dataTransfer.setData('text/depot-train', '${n}');"
                              ondragend="draggedDepotTrainNum = null;"
                              onclick="event.stopPropagation(); if(${isMainLine}) { onDepotTrainPillClick(${n}); } else { moveTrainToMainLine(${n}); }"
-                             title="${isMainLine ? '본선 운행중 (드래그/클릭하여 기지 선로로 입고)' : '클릭 시 본선 출고 (1~4팀 연동)'}"
+                             title="${isMainLine ? '본선 운행중 (드래그/클릭 후 기지대기 또는 선로 칸으로 이동)' : '클릭 시 본선 출고 (1~4팀 연동)'}"
                              class="w-12 h-7 text-xs font-mono font-black flex items-center justify-center rounded border cursor-pointer transition ${
                           isSel ? 'ring-2 ring-orange-500 scale-105 z-10' : ''
                         } ${
@@ -3245,6 +3228,25 @@
 
             </div>
           </div>
+
+          <!-- [우측 열차 대기함 (기지 대기)] -->
+          <div class="w-[115px] bg-slate-50 border-2 border-slate-300 rounded-xl p-2 flex flex-col shrink-0 cursor-pointer transition"
+               onclick="if(selectedDepotTrainNum) removeTrainFromDepotSlot(selectedDepotTrainNum);"
+               ondragover="event.preventDefault(); this.classList.add('bg-sky-50', 'border-sky-400');"
+               ondragleave="this.classList.remove('bg-sky-50', 'border-sky-400');"
+               ondrop="event.preventDefault(); this.classList.remove('bg-sky-50', 'border-sky-400'); const t = event.dataTransfer.getData('text/depot-train') || event.dataTransfer.getData('text/plain') || draggedDepotTrainNum; if(t) removeTrainFromDepotSlot(t);">
+            <div class="text-center font-black text-xs text-slate-800 border-b border-slate-300 pb-1.5 mb-2">
+              기지 대기 <span class="text-blue-600">(${unplacedTrains.length})</span>
+            </div>
+            <div class="flex-1 overflow-y-auto custom-scroll flex flex-col gap-1.5 items-center py-0.5">
+              ${unplacedTrains.map(num => buildTrainPillHtml(num)).join('')}
+              ${unplacedTrains.length === 0 ? `<span class="text-[10px] text-slate-400 text-center mt-4">미배치<br>열차 없음</span>` : ''}
+            </div>
+            <button onclick="event.stopPropagation(); resetDepotAllToMainLine();" class="mt-2 py-1.5 bg-slate-200 hover:bg-rose-100 text-slate-700 hover:text-rose-700 rounded text-[11px] font-black transition">
+              <i class="fa-solid fa-rotate-left"></i> 선로 비우기
+            </button>
+          </div>
+
         </div>
       `;
 
