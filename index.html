@@ -2979,10 +2979,15 @@
                 <!-- ================= [2. 중앙 빨간 선로 & 세척고 · 도착검수고 1·2] ================= -->
                 <!-- 좌측 상부 본선(140,265) -> 하부 본선(205,345) 대각선 연결 -->
                 <line x1="140" y1="265" x2="205" y2="345" stroke="#dc2626" stroke-width="2.8" />
-                <!-- 세척고 구역 (점선 박스 + 좌측 대각선 인입) -->
-                <polyline points="240,265 280,312 365,312" fill="none" stroke="#dc2626" stroke-width="2.5" />
-                <rect x="365" y="290" width="145" height="42" fill="none" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4,3" rx="3" />
-                <line x1="510" y1="312" x2="545" y2="312" stroke="#64748b" stroke-width="2" />
+                
+                <!-- 세척고 구역: 연결 선로 없이 점선 테두리 박스만 단독 표시 (아래 본선 통과 구역) -->
+                <rect x="365" y="286" width="145" height="44" fill="none" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4,3" rx="3" />
+
+                <!-- 중앙 하부 빨간 본선 직선 (x=205 ~ x=1265) -> 이 선 위가 세척고 통과 지점 및 도착검수고2 -->
+                <line x1="205" y1="345" x2="1265" y2="345" stroke="#dc2626" stroke-width="3.2" />
+                
+                <!-- 도착검수고 1 단일 루프 분기선 (y=300) -> 위 선이 1, 아래 본선(y=345)이 2 -->
+                <polyline points="720,345 760,300 980,300 1020,345" fill="none" stroke="#dc2626" stroke-width="2.5" />
 
                 <!-- 중앙 하부 빨간 본선 직선 (x=205 ~ x=1265) -->
                 <line x1="205" y1="345" x2="1265" y2="345" stroke="#dc2626" stroke-width="3.2" />
@@ -3115,12 +3120,13 @@
               ${renderTrackNodePx(165, 435, '모터카A', '모터카A', '!w-24 !bg-amber-100 !border-amber-500')}
               ${renderTrackNodePx(165, 475, '모터카B', '모터카B', '!w-24 !bg-amber-100 !border-amber-500')}
 
-              ${renderTrackNodePx(438, 312, '세척고', '세척고', '!w-24 !bg-cyan-50 !border-cyan-500')}
+              ${renderTrackNodePx(438, 308, '세척고', '세척고', '!w-24 !bg-cyan-50 !border-cyan-500')}
               ${renderTrackNodePx(625, 345, 'DPS52', 'DPS52')}
               ${renderTrackNodePx(535, 385, 'DPS49', 'DPS49')}
 
-              ${renderTrackNodePx(870, 295, '도착검수고1', '도착검수고1', '!w-28 !bg-sky-50 !border-sky-500')}
-              ${renderTrackNodePx(870, 322, '도착검수고2', '도착검수고2', '!w-28 !bg-sky-50 !border-sky-500')}
+              <!-- 위 루프선(y=300)이 도착검수고1, 아래 본선(y=345)이 도착검수고2 -->
+              ${renderTrackNodePx(870, 300, '도착검수고1', '도착검수고1', '!w-28 !bg-sky-50 !border-sky-500')}
+              ${renderTrackNodePx(870, 345, '도착검수고2', '도착검수고2', '!w-28 !bg-sky-50 !border-sky-500')}
               ${renderTrackNodePx(1205, 345, 'DPS48', 'DPS48')}
 
               <!-- 5. [우측 특수선: 청소선 · 일상1·2 · 월상선 · 임시1·2 · 하단유치] -->
