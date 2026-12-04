@@ -2991,13 +2991,14 @@
                 <!-- 우측 주황색 수직선 -> 하단 유치선(7번째 노란 선로 y=655)과 연결 -->
                 <polyline points="1285,364 1265,384 1265,635 1245,655 945,655" fill="none" stroke="#f59e0b" stroke-width="3" />
 
-                <!-- ================= [4. 좌측 빨간 외곽선 & 중앙 보라색 선로 / 우측 6개 특수선] ================= -->
-                <!-- 좌측 외곽 수직선(빨간색): 상단에서 내려와 하단 빨간 가로선(y=655)으로 연결 -->
-                <polyline points="35,252 35,635 55,655 195,655" fill="none" stroke="#dc2626" stroke-width="3" />
+                <!-- ================= [4. 좌측 외곽선 & 중앙 보라색 선로 / 우측 6개 특수선] ================= -->
+                <!-- 좌측 외곽 수직선: 빨간색으로 내려오다 꺾인 지점(35,635)부터 노란색으로 전환되어 DPS40 왼쪽(272,655)과 연결 -->
+                <line x1="35" y1="252" x2="35" y2="635" stroke="#dc2626" stroke-width="3" />
+                <polyline points="35,635 55,655 272,655" fill="none" stroke="#f59e0b" stroke-width="3" />
 
                 <!-- 최하단 보라색 가로선(y=702): DPS44 우측에서 올라오는 보라 사선과 연결 -->
                 <line x1="65" y1="702" x2="1220" y2="702" fill="none" stroke="#a855f7" stroke-width="3" />
-                <line x1="195" y1="655" x2="235" y2="702" stroke="#a855f7" stroke-width="2.5" />
+                <line x1="225" y1="655" x2="255" y2="702" stroke="#a855f7" stroke-width="2.5" />
                 <line x1="945" y1="655" x2="915" y2="702" stroke="#a855f7" stroke-width="2.5" />
 
                 <!-- 보라색 상부 수평선(y=344): DPS51, DPS50 아래 ~ DPS49 지나 우측 분기점까지 -->
@@ -3182,7 +3183,7 @@
               ${renderTrackNodePx(740, 613, 'DPS30', 'DPS30')}
               ${renderTrackNodePx(825, 613, 'DPS29', 'DPS29')}
 
-              <!-- 7번째 노란 선로 y=655 (좌측 빨간 선과 연결) -->
+              <!-- 7번째 노란 선로 y=655 (좌측 빨간/노란 전환선과 연결) -->
               ${renderTrackNodePx(310, 655, 'DPS40', 'DPS40')}
               ${renderTrackNodePx(400, 655, 'DPS39', 'DPS39')}
               ${renderTrackNodePx(490, 655, 'DPS38', 'DPS38')}
@@ -3191,8 +3192,8 @@
               ${renderTrackNodePx(825, 655, 'DPS35', 'DPS35')}
 
               <!-- 8. [별도의 최하단 보라색 선로 (y=702) 위 박스] -->
-              ${renderTrackNodePx(125, 702, 'DPS55', 'DPS55')}
-              ${renderTrackNodePx(205, 702, 'DPS44', 'DPS44')}
+              ${renderTrackNodePx(105, 702, 'DPS55', 'DPS55')}
+              ${renderTrackNodePx(180, 702, 'DPS44', 'DPS44')}
               ${renderTrackNodePx(1135, 702, 'DPS42', 'DPS42')}
 
             </div>
