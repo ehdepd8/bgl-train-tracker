@@ -3011,18 +3011,17 @@
                 <line x1="215" y1="306" x2="255" y2="344" stroke="#dc2626" stroke-width="2.5" />
                 <line x1="255" y1="306" x2="215" y2="344" stroke="#a855f7" stroke-width="2.5" />
 
-                <!-- 보라색 우측 사선 분기 (동일 기울기 적용: dx/dy ≈ 0.85) -->
+               <!-- 보라색 우측 사선 분기 & 각 선로가 사선에서 정확히 분기되도록 좌표 정렬 -->
                 <line x1="825" y1="344" x2="1040" y2="596" stroke="#a855f7" stroke-width="2.8" />
-                <line x1="850" y1="373" x2="932" y2="470" stroke="#a855f7" stroke-width="2.5" />
 
-                <!-- 우측 선로들 (일상2와 월상선 사이 추가 선로 포함, y=386 ~ 596) -->
-                <line x1="932" y1="386" x2="1215" y2="386" stroke="#a855f7" stroke-width="2.2" />
-                <line x1="932" y1="428" x2="1215" y2="428" stroke="#a855f7" stroke-width="2.2" />
+                <!-- 청소선(y=386), 일상1(y=428), 일상2(y=470), [추가선 y=498], 월상선(y=526), 임시1(y=565), 임시2(y=596) -->
+                <line x1="861" y1="386" x2="1215" y2="386" stroke="#a855f7" stroke-width="2.2" />
+                <line x1="897" y1="428" x2="1215" y2="428" stroke="#a855f7" stroke-width="2.2" />
                 <line x1="932" y1="470" x2="1215" y2="470" stroke="#a855f7" stroke-width="2.2" />
                 <!-- 일상2와 월상선 사이 추가 선로 -->
-                <line x1="967" y1="498" x2="1215" y2="498" stroke="#a855f7" stroke-width="2.2" />
-                <line x1="991" y1="526" x2="1215" y2="526" stroke="#a855f7" stroke-width="2.2" />
-                <line x1="1015" y1="565" x2="1215" y2="565" stroke="#a855f7" stroke-width="2.2" />
+                <line x1="956" y1="498" x2="1215" y2="498" stroke="#a855f7" stroke-width="2.2" />
+                <line x1="980" y1="526" x2="1215" y2="526" stroke="#a855f7" stroke-width="2.2" />
+                <line x1="1013" y1="565" x2="1215" y2="565" stroke="#a855f7" stroke-width="2.2" />
                 <line x1="1040" y1="596" x2="1215" y2="596" stroke="#a855f7" stroke-width="2.2" />
 
                 <!-- 좌측 모터카 A·B 선로: A에서 파란색으로 내려와 B선(y=430)과 합류 후 노란선(y=430)과 직접 연결 -->
