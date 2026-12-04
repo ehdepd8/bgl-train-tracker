@@ -2934,7 +2934,7 @@
         .filter(n => !placedTrainSet.has(n) && !activeMainLineSet.has(n));
 
       const html = `
-        <div class="flex gap-3 h-full min-h-[780px] select-none">
+        <div class="flex gap-3 h-full min-h-[850px] select-none">
           
           <!-- [좌측 열차 대기함] -->
           <div class="w-[105px] bg-slate-50 border-2 border-slate-300 rounded-xl p-2 flex flex-col shrink-0"
@@ -2953,121 +2953,121 @@
             </button>
           </div>
 
-          <!-- [우측 메인: 1680x760 상단 밀착 배선도 SVG + 네모칸] -->
+          <!-- [우측 메인: 1680x840 위아래 꽉 찬 배선도 SVG + 네모칸] -->
           <div class="flex-1 overflow-auto custom-scroll">
-            <div class="depot-diagram-canvas" style="height: 760px;">
+            <div class="depot-diagram-canvas" style="height: 840px;">
 
               <!-- 1. 배선도 SVG 레이어 -->
-              <svg class="depot-svg-layer" viewBox="0 0 1680 760">
+              <svg class="depot-svg-layer" viewBox="0 0 1680 840">
                 <!-- 파란색 WCU 구역 경계 점선 -->
-                <line x1="650" y1="14" x2="650" y2="236" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="5,4" />
-                <line x1="590" y1="418" x2="590" y2="736" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="5,4" />
-                <line x1="1365" y1="242" x2="1365" y2="415" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="5,4" />
-                <line x1="1275" y1="562" x2="1445" y2="562" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="5,4" />
+                <line x1="650" y1="14" x2="650" y2="240" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="5,4" />
+                <line x1="590" y1="442" x2="590" y2="812" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="5,4" />
+                <line x1="1365" y1="250" x2="1365" y2="435" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="5,4" />
+                <line x1="1275" y1="610" x2="1445" y2="610" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="5,4" />
 
-               <!-- ================= [1. 상단 빨간색 사다리꼴 (5줄 구조, 위로 끌어올림)] ================= -->
-                <polyline points="35,252 60,236 1105,236 1160,306" fill="none" stroke="#dc2626" stroke-width="3.2" />
-                <polyline points="237,199 336,88 909,88 1008,199" fill="none" stroke="#dc2626" stroke-width="3" />
-                <!-- 4번째 줄(y=199) 양옆 돌출 후 상단 빗변과 동일한 기울기(dx=33, dy=37)로 하강 -->
-                <line x1="184" y1="236" x2="217" y2="199" stroke="#dc2626" stroke-width="3" />
-                <line x1="1028" y1="199" x2="1061" y2="236" stroke="#dc2626" stroke-width="3" />
-                <line x1="303" y1="125" x2="942" y2="125" stroke="#dc2626" stroke-width="2.5" />
-                <line x1="270" y1="162" x2="975" y2="162" stroke="#dc2626" stroke-width="2.5" />
-                <line x1="217" y1="199" x2="1028" y2="199" stroke="#dc2626" stroke-width="2.5" />
+                <!-- ================= [1. 상단 빨간색 사다리꼴 (간격 42px 확대: y=72 ~ 240)] ================= -->
+                <polyline points="35,258 60,240 1105,240 1160,318" fill="none" stroke="#dc2626" stroke-width="3.2" />
+                <polyline points="224,198 336,72 909,72 1021,198" fill="none" stroke="#dc2626" stroke-width="3" />
+                <!-- 4번째 줄(y=198) 양옆 20px 돌출 후 상단 빗변과 동일한 기울기(dx=37, dy=42)로 하강 -->
+                <line x1="167" y1="240" x2="204" y2="198" stroke="#dc2626" stroke-width="3" />
+                <line x1="1041" y1="198" x2="1078" y2="240" stroke="#dc2626" stroke-width="3" />
+                <line x1="299" y1="114" x2="946" y2="114" stroke="#dc2626" stroke-width="2.5" />
+                <line x1="261" y1="156" x2="984" y2="156" stroke="#dc2626" stroke-width="2.5" />
+                <line x1="204" y1="198" x2="1041" y2="198" stroke="#dc2626" stroke-width="2.5" />
 
-                <!-- ================= [2. 중앙 빨간 본선 · 세척고 · 도착검수고 1·2] ================= -->
-                <line x1="140" y1="236" x2="205" y2="306" stroke="#dc2626" stroke-width="2.8" />
+                <!-- ================= [2. 중앙 빨간 본선(y=318) · 세척고 · 도착검수고 1·2] ================= -->
+                <line x1="140" y1="240" x2="205" y2="318" stroke="#dc2626" stroke-width="2.8" />
                 
-                <!-- 세척고 구역 (아래 빨간 선로 y=306 중앙 배치) -->
-                <rect x="365" y="285" width="145" height="42" fill="none" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4,3" rx="3" />
+                <!-- 세척고 구역 (아래 빨간 선로 y=318 중앙 배치) -->
+                <rect x="365" y="295" width="145" height="46" fill="none" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4,3" rx="3" />
 
-                <!-- 중앙 하부 빨간 본선 직선 (y=306) -->
-                <line x1="205" y1="306" x2="1265" y2="306" stroke="#dc2626" stroke-width="3.2" />
+                <!-- 중앙 하부 빨간 본선 직선 (y=318) -->
+                <line x1="205" y1="318" x2="1265" y2="318" stroke="#dc2626" stroke-width="3.2" />
                 
-                <!-- 도착검수고 1 단일 루프 분기선 (y=264) -->
-                <polyline points="720,306 760,264 980,264 1020,306" fill="none" stroke="#dc2626" stroke-width="2.5" />
+                <!-- 도착검수고 1 단일 루프 분기선 (y=272) -->
+                <polyline points="720,318 760,272 980,272 1020,318" fill="none" stroke="#dc2626" stroke-width="2.5" />
 
                 <!-- ================= [3. 우측 Main Line (PS 11 / PS 10) & 주황색 수직선] ================= -->
-                <line x1="1265" y1="306" x2="1645" y2="306" stroke="#0284c7" stroke-width="3.5" />
-                <line x1="1285" y1="364" x2="1645" y2="364" stroke="#0284c7" stroke-width="3.5" />
-                <line x1="1315" y1="306" x2="1375" y2="364" stroke="#0284c7" stroke-width="2.5" />
-                <!-- 우측 주황색 수직선 -> 하단 유치선(7번째 노란 선로 y=682)과 연결 -->
-                <polyline points="1285,364 1265,384 1265,662 1245,682 945,682" fill="none" stroke="#f59e0b" stroke-width="3" />
+                <line x1="1265" y1="318" x2="1645" y2="318" stroke="#0284c7" stroke-width="3.5" />
+                <line x1="1285" y1="382" x2="1645" y2="382" stroke="#0284c7" stroke-width="3.5" />
+                <line x1="1315" y1="318" x2="1375" y2="382" stroke="#0284c7" stroke-width="2.5" />
+                <!-- 우측 주황색 수직선 -> 하단 유치선(7번째 노란 선로 y=744)과 연결 -->
+                <polyline points="1285,382 1265,402 1265,724 1245,744 969,744" fill="none" stroke="#f59e0b" stroke-width="3" />
 
                 <!-- ================= [4. 좌측 외곽선 & 중앙 보라색 선로 / 우측 특수선] ================= -->
-                <!-- 좌측 외곽 수직선: 빨간색으로 내려오다 꺾인 지점부터 노란색으로 전환되어 DPS40 왼쪽(y=682)과 연결 -->
-                <line x1="35" y1="252" x2="35" y2="662" stroke="#dc2626" stroke-width="3" />
-                <polyline points="35,662 55,682 272,682" fill="none" stroke="#f59e0b" stroke-width="3" />
+                <!-- 좌측 외곽 수직선: 빨간색으로 내려오다 꺾인 지점부터 노란색으로 전환되어 DPS40 왼쪽(y=744)과 연결 -->
+                <line x1="35" y1="258" x2="35" y2="724" stroke="#dc2626" stroke-width="3" />
+                <polyline points="35,724 55,744 225,744" fill="none" stroke="#f59e0b" stroke-width="3" />
 
-                <!-- 최하단 보라색 가로선(y=720) + 좌우 연결 사선 (위 절반 파랑 / 아래 절반 보라) -->
-                <line x1="65" y1="720" x2="1220" y2="720" fill="none" stroke="#a855f7" stroke-width="3" />
-                <!-- 좌측: DPS40 왼쪽(300,682)에서 최하단 보라색 선로(347,720)로 내려오는 연결선 -->
-                <line x1="300" y1="682" x2="325" y2="701" stroke="#3b82f6" stroke-width="2.6" />
-                <line x1="325" y1="701" x2="347" y2="720" stroke="#a855f7" stroke-width="2.6" />
-                <!-- 우측: DPS35 우측에서 내려오는 연결선 (y=682 -> y=720) -->
-                <line x1="895" y1="682" x2="882" y2="701" stroke="#3b82f6" stroke-width="2.6" />
-                <line x1="882" y1="701" x2="868" y2="720" stroke="#a855f7" stroke-width="2.6" />
+                <!-- 최하단 보라색 가로선(y=792) + 좌우 연결 사선 (위 절반 파랑 / 아래 절반 보라) -->
+                <line x1="65" y1="792" x2="1220" y2="792" fill="none" stroke="#a855f7" stroke-width="3" />
+                <!-- 좌측: DPS40 왼쪽(300,744)에서 최하단 보라색 선로(352,792)로 내려오는 연결선 -->
+                <line x1="300" y1="744" x2="326" y2="768" stroke="#3b82f6" stroke-width="2.6" />
+                <line x1="326" y1="768" x2="352" y2="792" stroke="#a855f7" stroke-width="2.6" />
+                <!-- 우측: DPS35 우측(915,744)에서 최하단 보라색 선로(885,792)로 내려오는 연결선 -->
+                <line x1="915" y1="744" x2="900" y2="768" stroke="#3b82f6" stroke-width="2.6" />
+                <line x1="900" y1="768" x2="885" y2="792" stroke="#a855f7" stroke-width="2.6" />
 
-               <!-- 보라색 상부 수평선(y=344): DPS51, DPS50 아래 ~ DPS49 지나 우측 분기점까지 -->
-                <line x1="48" y1="344" x2="825" y2="344" stroke="#a855f7" stroke-width="2.8" />
-                <!-- 빨간 본선(y=306) <-> 보라 수평선(y=344) X자 교차 분기 (교차점 235,325 기준 상단 빨강 / 하단 보라) -->
-                <line x1="215" y1="306" x2="235" y2="325" stroke="#dc2626" stroke-width="2.5" />
-                <line x1="255" y1="306" x2="235" y2="325" stroke="#dc2626" stroke-width="2.5" />
-                <line x1="235" y1="325" x2="215" y2="344" stroke="#a855f7" stroke-width="2.5" />
-                <line x1="235" y1="325" x2="255" y2="344" stroke="#a855f7" stroke-width="2.5" />
+                <!-- 보라색 상부 수평선(y=362): DPS51, DPS50 ~ DPS49 지나 우측 분기점까지 -->
+                <line x1="48" y1="362" x2="825" y2="362" stroke="#a855f7" stroke-width="2.8" />
+                <!-- 빨간 본선(y=318) <-> 보라 수평선(y=362) X자 교차 분기 (교차점 235,340 기준 상단 빨강 / 하단 보라) -->
+                <line x1="215" y1="318" x2="235" y2="340" stroke="#dc2626" stroke-width="2.5" />
+                <line x1="255" y1="318" x2="235" y2="340" stroke="#dc2626" stroke-width="2.5" />
+                <line x1="235" y1="340" x2="215" y2="362" stroke="#a855f7" stroke-width="2.5" />
+                <line x1="235" y1="340" x2="255" y2="362" stroke="#a855f7" stroke-width="2.5" />
 
-                <!-- 보라색 우측 분기: 노란색 사선 기울기(dx/dy = 170/252) 통일 -->
-                <line x1="825" y1="344" x2="995" y2="596" stroke="#a855f7" stroke-width="2.8" />
-                <!-- 청소선 위(y=373)에서 빠져 3선(청소선·일상1·일상2)으로 분기 -->
-                <line x1="845" y1="373" x2="930" y2="373" stroke="#a855f7" stroke-width="2.5" />
-                <line x1="930" y1="373" x2="995" y2="470" stroke="#a855f7" stroke-width="2.5" />
+                <!-- 보라색 우측 분기: 노란색 사선 기울기(dx/dy = 194/288 ≈ 0.674) 통일 -->
+                <line x1="825" y1="362" x2="1019" y2="650" stroke="#a855f7" stroke-width="2.8" />
+                <!-- 청소선 위(y=392)에서 빠져 3선(청소선·일상1·일상2)으로 분기 -->
+                <line x1="845" y1="392" x2="939" y2="392" stroke="#a855f7" stroke-width="2.5" />
+                <line x1="939" y1="392" x2="1015" y2="504" stroke="#a855f7" stroke-width="2.5" />
 
                 <!-- 보라색 가로선 구간 (~ x=1032) -->
-                <line x1="939" y1="386" x2="1032" y2="386" stroke="#a855f7" stroke-width="2.2" />
-                <line x1="967" y1="428" x2="1032" y2="428" stroke="#a855f7" stroke-width="2.2" />
-                <line x1="995" y1="470" x2="1032" y2="470" stroke="#a855f7" stroke-width="2.2" />
+                <line x1="948" y1="406" x2="1032" y2="406" stroke="#a855f7" stroke-width="2.2" />
+                <line x1="982" y1="455" x2="1032" y2="455" stroke="#a855f7" stroke-width="2.2" />
+                <line x1="1015" y1="504" x2="1032" y2="504" stroke="#a855f7" stroke-width="2.2" />
                 <!-- 일상2와 월상선 사이 추가 선로 (하늘색 없이 x=1032에서 종료) -->
-                <line x1="929" y1="498" x2="1032" y2="498" stroke="#a855f7" stroke-width="2.2" />
-                <line x1="948" y1="526" x2="1032" y2="526" stroke="#a855f7" stroke-width="2.2" />
-                <line x1="974" y1="565" x2="1032" y2="565" stroke="#a855f7" stroke-width="2.2" />
-                <line x1="995" y1="596" x2="1032" y2="596" stroke="#a855f7" stroke-width="2.2" />
+                <line x1="942" y1="536" x2="1032" y2="536" stroke="#a855f7" stroke-width="2.2" />
+                <line x1="964" y1="568" x2="1032" y2="568" stroke="#a855f7" stroke-width="2.2" />
+                <line x1="992" y1="610" x2="1032" y2="610" stroke="#a855f7" stroke-width="2.2" />
+                <line x1="1019" y1="650" x2="1032" y2="650" stroke="#a855f7" stroke-width="2.2" />
 
-                <!-- 하늘색 전환 구간 (x=1032 ~ 1215, 일상2 y=470 포함) -->
-                <line x1="1032" y1="386" x2="1215" y2="386" stroke="#0ea5e9" stroke-width="2.5" />
-                <line x1="1032" y1="428" x2="1215" y2="428" stroke="#0ea5e9" stroke-width="2.5" />
-                <line x1="1032" y1="470" x2="1215" y2="470" stroke="#0ea5e9" stroke-width="2.5" />
-                <line x1="1032" y1="526" x2="1215" y2="526" stroke="#0ea5e9" stroke-width="2.5" />
-                <line x1="1032" y1="565" x2="1215" y2="565" stroke="#0ea5e9" stroke-width="2.5" />
-                <line x1="1032" y1="596" x2="1215" y2="596" stroke="#0ea5e9" stroke-width="2.5" />
+                <!-- 하늘색 전환 구간 (x=1032 ~ 1215, 일상2 y=504 포함) -->
+                <line x1="1032" y1="406" x2="1215" y2="406" stroke="#0ea5e9" stroke-width="2.5" />
+                <line x1="1032" y1="455" x2="1215" y2="455" stroke="#0ea5e9" stroke-width="2.5" />
+                <line x1="1032" y1="504" x2="1215" y2="504" stroke="#0ea5e9" stroke-width="2.5" />
+                <line x1="1032" y1="568" x2="1215" y2="568" stroke="#0ea5e9" stroke-width="2.5" />
+                <line x1="1032" y1="610" x2="1215" y2="610" stroke="#0ea5e9" stroke-width="2.5" />
+                <line x1="1032" y1="650" x2="1215" y2="650" stroke="#0ea5e9" stroke-width="2.5" />
 
                 <!-- 우측 특수선(청소선~임시2) 하늘색 구역 점선 박스 -->
-                <rect x="1032" y="356" width="193" height="268" fill="none" stroke="#475569" stroke-width="1.5" stroke-dasharray="4,3" rx="3" />
-                
-                <!-- 좌측 모터카 A·B 선로: 점선 박스 상하 여백 대칭(중심 y=411) -->
-                <rect x="45" y="368" width="215" height="86" fill="none" stroke="#475569" stroke-width="1.5" stroke-dasharray="4,3" rx="3" />
-                <line x1="55" y1="392" x2="215" y2="392" stroke="#3b82f6" stroke-width="2.5" />
-                <line x1="215" y1="392" x2="242" y2="430" stroke="#3b82f6" stroke-width="2.5" />
-                <line x1="55" y1="430" x2="285" y2="430" stroke="#3b82f6" stroke-width="2.5" />
-                <line x1="285" y1="430" x2="315" y2="430" stroke="#f59e0b" stroke-width="2.5" />
+                <rect x="1032" y="374" width="193" height="306" fill="none" stroke="#475569" stroke-width="1.5" stroke-dasharray="4,3" rx="3" />
 
-                <!-- ================= [5. 하단 노란색 가로 선로 총 7개 (y=430 ~ 682)] ================= -->
-                <!-- 1번째 노란 선로(y=430): 빈 선로 -->
-                <line x1="315" y1="430" x2="775" y2="430" stroke="#f59e0b" stroke-width="2.8" />
-                <!-- 1번째 노란 선로(423,430)에서 2번째 노란 선로 위(395,472)로 내려오는 단일 사선 -->
-                <line x1="423" y1="430" x2="395" y2="472" stroke="#f59e0b" stroke-width="2.6" />
-                <!-- 좌측 빗변(367,472부터 아래로 연결) & 우측 외곽 빗변(775,430 -> 945,682) -->
-                <polyline points="225,682 367,472" fill="none" stroke="#f59e0b" stroke-width="3" />
-                <line x1="775" y1="430" x2="945" y2="682" stroke="#f59e0b" stroke-width="3" />
+                <!-- 좌측 모터카 A·B 선로: 점선 박스 상하 여백 대칭(중심 y=435) -->
+                <rect x="45" y="390" width="215" height="90" fill="none" stroke="#475569" stroke-width="1.5" stroke-dasharray="4,3" rx="3" />
+                <line x1="55" y1="414" x2="215" y2="414" stroke="#3b82f6" stroke-width="2.5" />
+                <line x1="215" y1="414" x2="242" y2="456" stroke="#3b82f6" stroke-width="2.5" />
+                <line x1="55" y1="456" x2="285" y2="456" stroke="#3b82f6" stroke-width="2.5" />
+                <line x1="285" y1="456" x2="315" y2="456" stroke="#f59e0b" stroke-width="2.5" />
+
+                <!-- ================= [5. 하단 노란색 가로 선로 총 7개 (간격 48px 확대: y=456 ~ 744)] ================= -->
+                <!-- 1번째 노란 선로(y=456): 빈 선로 -->
+                <line x1="315" y1="456" x2="775" y2="456" stroke="#f59e0b" stroke-width="2.8" />
+                <!-- 1번째 노란 선로(432,456)에서 2번째 노란 선로 위(400,504)로 내려오는 단일 사선 -->
+                <line x1="432" y1="456" x2="400" y2="504" stroke="#f59e0b" stroke-width="2.6" />
+                <!-- 좌측 빗변(367,504부터 아래로 연결) & 우측 외곽 빗변(775,456 -> 969,744) -->
+                <polyline points="205,744 367,504" fill="none" stroke="#f59e0b" stroke-width="3" />
+                <line x1="775" y1="456" x2="969" y2="744" stroke="#f59e0b" stroke-width="3" />
                 <!-- 2~7번째 노란 가로 선로 -->
-                <line x1="367" y1="472" x2="803" y2="472" stroke="#f59e0b" stroke-width="2.5" />
-                <line x1="339" y1="514" x2="831" y2="514" stroke="#f59e0b" stroke-width="2.5" />
-                <line x1="311" y1="556" x2="859" y2="556" stroke="#f59e0b" stroke-width="2.5" />
-                <line x1="282" y1="598" x2="888" y2="598" stroke="#f59e0b" stroke-width="2.5" />
-                <line x1="254" y1="640" x2="916" y2="640" stroke="#f59e0b" stroke-width="2.5" />
-                <line x1="225" y1="682" x2="945" y2="682" stroke="#f59e0b" stroke-width="2.5" />
+                <line x1="367" y1="504" x2="807" y2="504" stroke="#f59e0b" stroke-width="2.5" />
+                <line x1="335" y1="552" x2="840" y2="552" stroke="#f59e0b" stroke-width="2.5" />
+                <line x1="302" y1="600" x2="872" y2="600" stroke="#f59e0b" stroke-width="2.5" />
+                <line x1="270" y1="648" x2="904" y2="648" stroke="#f59e0b" stroke-width="2.5" />
+                <line x1="238" y1="696" x2="937" y2="696" stroke="#f59e0b" stroke-width="2.5" />
+                <line x1="205" y1="744" x2="969" y2="744" stroke="#f59e0b" stroke-width="2.5" />
               </svg>
 
-              <!-- 2. 상단 경고 배너 & 우측 [본 선] (위로 끌어올림) -->
+              <!-- 2. 상단 경고 배너 & 우측 [본 선] -->
               <div class="depot-node" style="left:1430px; top:26px;">
                 <div class="flex items-center gap-1.5 bg-amber-100 border-2 border-amber-400 px-2.5 py-0.5 rounded shadow-2xs whitespace-nowrap">
                   <span class="bg-amber-500 text-white text-[10px] font-black px-1.5 rounded">사고복구자</span>
@@ -3075,7 +3075,7 @@
                 </div>
               </div>
 
-              <div class="depot-node" style="left:1475px; top:122px;"
+              <div class="depot-node" style="left:1475px; top:128px;"
                    onclick="if(selectedDepotTrainNum) moveTrainToMainLine(selectedDepotTrainNum);"
                    ondragover="event.preventDefault(); this.firstElementChild.classList.add('ring-4','ring-emerald-400');"
                    ondragleave="this.firstElementChild.classList.remove('ring-4','ring-emerald-400');"
@@ -3109,69 +3109,69 @@
 
               <!-- WCU 라벨들 -->
               <div class="depot-node depot-wcu-label" style="left:650px; top:10px;">WCU15 &nbsp;|&nbsp; WCU14</div>
-              <div class="depot-node depot-wcu-label" style="left:440px; top:240px;">WCU15 &nbsp;|&nbsp; WCU16</div>
-              <div class="depot-node depot-wcu-label" style="left:660px; top:360px;">WCU15 &nbsp;|&nbsp; WCU13</div>
-              <div class="depot-node depot-wcu-label" style="left:590px; top:414px;">WCU12 &nbsp;|&nbsp; WCU10</div>
-              <div class="depot-node depot-wcu-label" style="left:590px; top:618px; background:#fff; padding:0 3px;">WCU11</div>
-              <div class="depot-node depot-wcu-label" style="left:590px; top:740px;">WCU12 &nbsp;|&nbsp; WCU10</div>
-              <div class="depot-node text-center" style="left:1365px; top:262px;">
+              <div class="depot-node depot-wcu-label" style="left:440px; top:252px;">WCU15 &nbsp;|&nbsp; WCU16</div>
+              <div class="depot-node depot-wcu-label" style="left:660px; top:380px;">WCU15 &nbsp;|&nbsp; WCU13</div>
+              <div class="depot-node depot-wcu-label" style="left:590px; top:438px;">WCU12 &nbsp;|&nbsp; WCU10</div>
+              <div class="depot-node depot-wcu-label" style="left:590px; top:672px; background:#fff; padding:0 3px;">WCU11</div>
+              <div class="depot-node depot-wcu-label" style="left:590px; top:815px;">WCU12 &nbsp;|&nbsp; WCU10</div>
+              <div class="depot-node text-center" style="left:1365px; top:272px;">
                 <div class="text-[11px] font-black text-slate-700 bg-white/90 px-1 rounded">DEPOT &nbsp;|&nbsp; <span class="text-emerald-700">Main Line</span></div>
                 <div class="depot-wcu-label bg-white/90 px-1 rounded">WCU14 &nbsp;|&nbsp; WCU8</div>
               </div>
-              <div class="depot-node depot-wcu-label text-center leading-tight" style="left:1355px; top:562px;">
+              <div class="depot-node depot-wcu-label text-center leading-tight" style="left:1355px; top:610px;">
                 <div class="bg-white px-1">WCU14</div>
                 <div class="bg-white px-1 mt-1">WCU10</div>
               </div>
 
-              <!-- 3. [상단 빨간색 사다리꼴 DPS01 ~ DPS16] (1번째 줄 y=88 비우고 y=125, 162, 199, 236 정중앙) -->
-              ${renderTrackNodePx(490, 125, 'DPS16', 'DPS16')}
-              ${renderTrackNodePx(750, 125, 'DPS15', 'DPS15')}
+              <!-- 3. [상단 빨간색 사다리꼴 DPS01 ~ DPS16] (y=114, 156, 198, 240 정중앙) -->
+              ${renderTrackNodePx(490, 114, 'DPS16', 'DPS16')}
+              ${renderTrackNodePx(750, 114, 'DPS15', 'DPS15')}
 
-              ${renderTrackNodePx(420, 162, 'DPS14', 'DPS14')}
-              ${renderTrackNodePx(530, 162, 'DPS13', 'DPS13')}
-              ${renderTrackNodePx(750, 162, 'DPS12', 'DPS12')}
+              ${renderTrackNodePx(420, 156, 'DPS14', 'DPS14')}
+              ${renderTrackNodePx(530, 156, 'DPS13', 'DPS13')}
+              ${renderTrackNodePx(750, 156, 'DPS12', 'DPS12')}
 
-              ${renderTrackNodePx(375, 199, 'DPS11', 'DPS11')}
-              ${renderTrackNodePx(490, 199, 'DPS10', 'DPS10')}
-              ${renderTrackNodePx(720, 199, 'DPS09', 'DPS09')}
-              ${renderTrackNodePx(830, 199, 'DPS08', 'DPS08')}
+              ${renderTrackNodePx(375, 198, 'DPS11', 'DPS11')}
+              ${renderTrackNodePx(490, 198, 'DPS10', 'DPS10')}
+              ${renderTrackNodePx(720, 198, 'DPS09', 'DPS09')}
+              ${renderTrackNodePx(830, 198, 'DPS08', 'DPS08')}
 
-              ${renderTrackNodePx(290, 236, 'DPS07', 'DPS07')}
-              ${renderTrackNodePx(380, 236, 'DPS06', 'DPS06')}
-              ${renderTrackNodePx(535, 236, 'DPS05', 'DPS05')}
-              ${renderTrackNodePx(615, 236, 'DPS04', 'DPS04')}
-              ${renderTrackNodePx(695, 236, 'DPS03', 'DPS03')}
-              ${renderTrackNodePx(775, 236, 'DPS02', 'DPS02')}
-              ${renderTrackNodePx(855, 236, 'DPS01', 'DPS01')}
+              ${renderTrackNodePx(290, 240, 'DPS07', 'DPS07')}
+              ${renderTrackNodePx(380, 240, 'DPS06', 'DPS06')}
+              ${renderTrackNodePx(535, 240, 'DPS05', 'DPS05')}
+              ${renderTrackNodePx(615, 240, 'DPS04', 'DPS04')}
+              ${renderTrackNodePx(695, 240, 'DPS03', 'DPS03')}
+              ${renderTrackNodePx(775, 240, 'DPS02', 'DPS02')}
+              ${renderTrackNodePx(855, 240, 'DPS01', 'DPS01')}
 
-             <!-- 4. [중앙 본선 · 세척고 · 도착검수고 · 모터카] -->
-              ${renderTrackNodePx(95, 344, 'DPS51', 'DPS51')}
-              ${renderTrackNodePx(170, 344, 'DPS50', 'DPS50')}
-              ${renderTrackNodePx(135, 392, '모터카A', '모터카A', '!w-24 !bg-amber-100 !border-amber-500')}
-              ${renderTrackNodePx(135, 430, '모터카B', '모터카B', '!w-24 !bg-amber-100 !border-amber-500')}
+              <!-- 4. [중앙 본선 · 세척고 · 도착검수고 · 모터카] -->
+              ${renderTrackNodePx(95, 362, 'DPS51', 'DPS51')}
+              ${renderTrackNodePx(170, 362, 'DPS50', 'DPS50')}
+              ${renderTrackNodePx(135, 414, '모터카A', '모터카A', '!w-24 !bg-amber-100 !border-amber-500')}
+              ${renderTrackNodePx(135, 456, '모터카B', '모터카B', '!w-24 !bg-amber-100 !border-amber-500')}
 
-              ${renderTrackNodePx(438, 306, '세척고', '세척고', '!w-24 !bg-cyan-50 !border-cyan-500')}
-              ${renderTrackNodePx(625, 306, 'DPS52', 'DPS52')}
-              ${renderTrackNodePx(535, 344, 'DPS49', 'DPS49')}
+              ${renderTrackNodePx(438, 318, '세척고', '세척고', '!w-24 !bg-cyan-50 !border-cyan-500')}
+              ${renderTrackNodePx(625, 318, 'DPS52', 'DPS52')}
+              ${renderTrackNodePx(535, 362, 'DPS49', 'DPS49')}
 
-              ${renderTrackNodePx(870, 264, '도착검수고1', '도착검수고1', '!w-28 !bg-sky-50 !border-sky-500')}
-              ${renderTrackNodePx(870, 306, '도착검수고2', '도착검수고2', '!w-28 !bg-sky-50 !border-sky-500')}
-              ${renderTrackNodePx(1205, 306, 'DPS48', 'DPS48')}
+              ${renderTrackNodePx(870, 272, '도착검수고1', '도착검수고1', '!w-28 !bg-sky-50 !border-sky-500')}
+              ${renderTrackNodePx(870, 318, '도착검수고2', '도착검수고2', '!w-28 !bg-sky-50 !border-sky-500')}
+              ${renderTrackNodePx(1205, 318, 'DPS48', 'DPS48')}
 
               <!-- 5. [우측 특수선: 청소선 · 일상1·2 · (추가선) · 월상선 · 임시1·2 · DPS45] -->
-              ${renderTrackNodePx(1120, 386, '청소선', '청소선', '!w-24 !bg-indigo-50 !border-indigo-400')}
-              ${renderTrackNodePx(1120, 428, '일상1', '일상1', '!w-24 !bg-emerald-50 !border-emerald-500')}
-              ${renderTrackNodePx(1120, 470, '일상2', '일상2', '!w-24 !bg-emerald-50 !border-emerald-500')}
-              ${renderTrackNodePx(1120, 526, '월상선', '월상선', '!w-24 !bg-amber-50 !border-amber-500')}
-              ${renderTrackNodePx(1120, 565, '임시1', '임시1', '!w-24 !bg-slate-100 !border-slate-500')}
-              ${renderTrackNodePx(1120, 596, '임시2', '임시2', '!w-24 !bg-slate-100 !border-slate-500')}
-              ${renderTrackNodePx(1120, 682, 'DPS45', 'DPS45', '!w-24 !bg-amber-50 !border-amber-500')}
+              ${renderTrackNodePx(1120, 406, '청소선', '청소선', '!w-24 !bg-indigo-50 !border-indigo-400')}
+              ${renderTrackNodePx(1120, 455, '일상1', '일상1', '!w-24 !bg-emerald-50 !border-emerald-500')}
+              ${renderTrackNodePx(1120, 504, '일상2', '일상2', '!w-24 !bg-emerald-50 !border-emerald-500')}
+              ${renderTrackNodePx(1120, 568, '월상선', '월상선', '!w-24 !bg-amber-50 !border-amber-500')}
+              ${renderTrackNodePx(1120, 610, '임시1', '임시1', '!w-24 !bg-slate-100 !border-slate-500')}
+              ${renderTrackNodePx(1120, 650, '임시2', '임시2', '!w-24 !bg-slate-100 !border-slate-500')}
+              ${renderTrackNodePx(1120, 744, 'DPS45', 'DPS45', '!w-24 !bg-amber-50 !border-amber-500')}
 
               <!-- 6. [우측 Main Line 분기기 & 주박지 (PS 1~4, PS 10~11)] -->
-              ${renderTrackNodePx(1510, 306, 'PS11', 'PS 11', '!bg-slate-100')}
-              ${renderTrackNodePx(1510, 364, 'PS10', 'PS 10', '!bg-slate-100')}
+              ${renderTrackNodePx(1510, 318, 'PS11', 'PS 11', '!bg-slate-100')}
+              ${renderTrackNodePx(1510, 382, 'PS10', 'PS 10', '!bg-slate-100')}
 
-              <div class="depot-node" style="left:1495px; top:485px;">
+              <div class="depot-node" style="left:1495px; top:515px;">
                 <div class="border-2 border-rose-400 bg-rose-50/70 rounded-md p-2 text-center shadow-2xs">
                   <div class="bg-rose-500 text-white text-[11px] font-black px-2 py-0.5 rounded mb-1.5">주 박 지</div>
                   <div class="grid grid-cols-2 gap-1.5">
@@ -3183,45 +3183,45 @@
                 </div>
               </div>
 
-              <!-- 7. [하단 노란색 선로 7개 중 2~7번째 선로 중앙에 DPS 한 줄씩 내려 배치] -->
-              <!-- 1번째 노란 선로(y=430)는 비우고 2번째 노란 선로(y=472)부터 시작 -->
-              ${renderTrackNodePx(655, 472, 'DPS19', 'DPS19')}
+              <!-- 7. [하단 노란색 선로 7개 중 2~7번째 선로 중앙에 DPS 배치 (간격 48px 확대)] -->
+              <!-- 2번째 노란 선로 y=504 -->
+              ${renderTrackNodePx(655, 504, 'DPS19', 'DPS19')}
 
-              <!-- 3번째 노란 선로 y=514 -->
-              ${renderTrackNodePx(495, 514, 'DPS21', 'DPS21')}
-              ${renderTrackNodePx(655, 514, 'DPS20', 'DPS20')}
+              <!-- 3번째 노란 선로 y=552 -->
+              ${renderTrackNodePx(495, 552, 'DPS21', 'DPS21')}
+              ${renderTrackNodePx(655, 552, 'DPS20', 'DPS20')}
 
-              <!-- 4번째 노란 선로 y=556 -->
-              ${renderTrackNodePx(450, 556, 'DPS24', 'DPS24')}
-              ${renderTrackNodePx(655, 556, 'DPS23', 'DPS23')}
-              ${renderTrackNodePx(745, 556, 'DPS22', 'DPS22')}
+              <!-- 4번째 노란 선로 y=600 -->
+              ${renderTrackNodePx(450, 600, 'DPS24', 'DPS24')}
+              ${renderTrackNodePx(655, 600, 'DPS23', 'DPS23')}
+              ${renderTrackNodePx(745, 600, 'DPS22', 'DPS22')}
 
-              <!-- 5번째 노란 선로 y=598 -->
-              ${renderTrackNodePx(410, 598, 'DPS28', 'DPS28')}
-              ${renderTrackNodePx(520, 598, 'DPS27', 'DPS27')}
-              ${renderTrackNodePx(655, 598, 'DPS26', 'DPS26')}
-              ${renderTrackNodePx(775, 598, 'DPS25', 'DPS25')}
+              <!-- 5번째 노란 선로 y=648 -->
+              ${renderTrackNodePx(410, 648, 'DPS28', 'DPS28')}
+              ${renderTrackNodePx(520, 648, 'DPS27', 'DPS27')}
+              ${renderTrackNodePx(655, 648, 'DPS26', 'DPS26')}
+              ${renderTrackNodePx(775, 648, 'DPS25', 'DPS25')}
 
-              <!-- 6번째 노란 선로 y=640 -->
-              ${renderTrackNodePx(355, 640, 'DPS34', 'DPS34')}
-              ${renderTrackNodePx(445, 640, 'DPS33', 'DPS33')}
-              ${renderTrackNodePx(535, 640, 'DPS32', 'DPS32')}
-              ${renderTrackNodePx(655, 640, 'DPS31', 'DPS31')}
-              ${renderTrackNodePx(740, 640, 'DPS30', 'DPS30')}
-              ${renderTrackNodePx(825, 640, 'DPS29', 'DPS29')}
+              <!-- 6번째 노란 선로 y=696 -->
+              ${renderTrackNodePx(355, 696, 'DPS34', 'DPS34')}
+              ${renderTrackNodePx(445, 696, 'DPS33', 'DPS33')}
+              ${renderTrackNodePx(535, 696, 'DPS32', 'DPS32')}
+              ${renderTrackNodePx(655, 696, 'DPS31', 'DPS31')}
+              ${renderTrackNodePx(740, 696, 'DPS30', 'DPS30')}
+              ${renderTrackNodePx(825, 696, 'DPS29', 'DPS29')}
 
-              <!-- 7번째 노란 선로 y=682 -->
-              ${renderTrackNodePx(355, 682, 'DPS40', 'DPS40')}
-              ${renderTrackNodePx(445, 682, 'DPS39', 'DPS39')}
-              ${renderTrackNodePx(535, 682, 'DPS38', 'DPS38')}
-              ${renderTrackNodePx(655, 682, 'DPS37', 'DPS37')}
-              ${renderTrackNodePx(740, 682, 'DPS36', 'DPS36')}
-              ${renderTrackNodePx(825, 682, 'DPS35', 'DPS35')}
+              <!-- 7번째 노란 선로 y=744 -->
+              ${renderTrackNodePx(355, 744, 'DPS40', 'DPS40')}
+              ${renderTrackNodePx(445, 744, 'DPS39', 'DPS39')}
+              ${renderTrackNodePx(535, 744, 'DPS38', 'DPS38')}
+              ${renderTrackNodePx(655, 744, 'DPS37', 'DPS37')}
+              ${renderTrackNodePx(740, 744, 'DPS36', 'DPS36')}
+              ${renderTrackNodePx(825, 744, 'DPS35', 'DPS35')}
 
-              <!-- 8. [별도의 최하단 보라색 선로 (y=720) 위 박스] -->
-              ${renderTrackNodePx(105, 720, 'DPS55', 'DPS55')}
-              ${renderTrackNodePx(180, 720, 'DPS44', 'DPS44')}
-              ${renderTrackNodePx(1135, 720, 'DPS42', 'DPS42')}
+              <!-- 8. [별도의 최하단 보라색 선로 (y=792) 위 박스] -->
+              ${renderTrackNodePx(105, 792, 'DPS55', 'DPS55')}
+              ${renderTrackNodePx(180, 792, 'DPS44', 'DPS44')}
+              ${renderTrackNodePx(1135, 792, 'DPS42', 'DPS42')}
 
             </div>
           </div>
