@@ -78,6 +78,7 @@
     .depot-slot-box { min-width: 62px; height: 26px; border: 1.5px solid #475569; border-radius: 3px; background-color: #ffffff; font-size: 11px; font-family: monospace; font-weight: 800; color: #1e293b; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.12s ease; padding: 0 4px; box-shadow: 0 1px 2px rgba(0,0,0,0.08); white-space: nowrap; }
     .depot-slot-box:hover { border-color: #0284c7; background-color: #e0f2fe; transform: scale(1.08); z-index: 30; }
     .depot-slot-box.drag-over { border: 2px dashed #ea580c !important; background-color: #ffedd5 !important; transform: scale(1.1); z-index: 40; }
+    .depot-slot-box > span { pointer-events: none; }
     .depot-train-pill { height: 22px; padding: 0 6px; border-radius: 4px; background: linear-gradient(180deg, #fef08a 0%, #facc15 100%); border: 1.5px solid #854d0e; color: #1e293b; font-weight: 900; font-size: 11.5px; display: inline-flex; align-items: center; justify-content: center; gap: 3px; cursor: grab; box-shadow: 0 1px 2px rgba(0,0,0,0.2); white-space: nowrap; }
     .depot-train-pill:active { cursor: grabbing; transform: scale(0.95); }
     .depot-train-pill.is-issue { background: linear-gradient(180deg, #fca5a5 0%, #ef4444 100%); border-color: #7f1d1d; color: #ffffff; animation: pulse-issue 1.2s infinite; }
@@ -1024,6 +1025,7 @@
       });
 
       rootDbRef.child('shared_depot_positions').on('value', (snapshot) => {
+        if (isSavingDepotToCloud) return;
         const cloudDepot = snapshot.val();
         if (cloudDepot && typeof cloudDepot === 'object') {
           sharedDepotPositions = cloudDepot;
@@ -2776,9 +2778,20 @@
     // ★ 차량기지(DEPOT) 정밀 배선도 (1680 x 780) & 본선 실시간 연동
     // =============================================================
     let selectedDepotTrainNum = null;
+    let draggedDepotTrainNum = null;
+    let isSavingDepotToCloud = false;
 
     function syncDepotPositionsToCloud() {
-      rootDbRef.child('shared_depot_positions').set(sharedDepotPositions);
+      isSavingDepotToCloud = true;
+      rootDbRef.child('shared_depot_positions').set(sharedDepotPositions)
+        .then(() => {
+          setTimeout(() => { isSavingDepotToCloud = false; }, 300);
+        })
+        .catch((err) => {
+          isSavingDepotToCloud = false;
+          console.error('기지 배치 저장 실패:', err);
+          alert('DB 저장 오류: ' + err.message);
+        });
     }
 
     function resetDepotAllToMainLine() {
@@ -2806,6 +2819,7 @@
 
       sharedDepotPositions[targetSlotKey] = num;
       selectedDepotTrainNum = null;
+      draggedDepotTrainNum = null;
 
       const tr = sharedTrains.find(t => t.num === num);
       if (tr) {
@@ -2825,6 +2839,7 @@
       const prevSlot = findSlotKeyByTrainNum(num);
       if (prevSlot) delete sharedDepotPositions[prevSlot];
       selectedDepotTrainNum = null;
+      draggedDepotTrainNum = null;
 
       const tr = sharedTrains.find(t => t.num === num);
       if (tr) {
@@ -2844,6 +2859,7 @@
       const prevSlot = findSlotKeyByTrainNum(num);
       if (prevSlot) delete sharedDepotPositions[prevSlot];
       selectedDepotTrainNum = null;
+      draggedDepotTrainNum = null;
 
       const tr = sharedTrains.find(t => t.num === num);
       if (tr && tr.status !== 'issue') {
@@ -2867,12 +2883,13 @@
 
       return `
         <div draggable="true"
-             ondragstart="event.stopPropagation(); event.dataTransfer.setData('text/depot-train', '${num}');"
+             ondragstart="event.stopPropagation(); draggedDepotTrainNum = '${num}'; event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', '${num}'); event.dataTransfer.setData('text/depot-train', '${num}');"
+             ondragend="draggedDepotTrainNum = null;"
              onclick="event.stopPropagation(); onDepotTrainPillClick(${num});"
              title="드래그하거나 클릭 후 원하는 DPS 칸 또는 [본선]을 클릭하세요"
              class="depot-train-pill ${isIssue ? 'is-issue' : ''} ${isSel ? 'selected-chip' : ''}">
-          <i class="fa-solid fa-train text-[10px]"></i>
-          <span>${label}</span>
+          <i class="fa-solid fa-train text-[10px] pointer-events-none"></i>
+          <span class="pointer-events-none">${label}</span>
         </div>
       `;
     }
@@ -2895,8 +2912,9 @@
 
     function handleDepotBoxDrop(e, targetSlotKey) {
       e.preventDefault();
+      e.stopPropagation();
       e.currentTarget.classList.remove('drag-over');
-      const trainNum = e.dataTransfer.getData('text/depot-train');
+      const trainNum = e.dataTransfer.getData('text/depot-train') || e.dataTransfer.getData('text/plain') || draggedDepotTrainNum;
       if (trainNum) placeTrainInDepotSlot(trainNum, targetSlotKey);
     }
 
@@ -2907,10 +2925,11 @@
       return `
         <div class="depot-slot-box ${extraClass}"
              onclick="onDepotBoxClick('${slotKey}')"
-             ondragover="event.preventDefault(); this.classList.add('drag-over');"
+             ondragenter="event.preventDefault();"
+             ondragover="event.preventDefault(); e.dataTransfer && (event.dataTransfer.dropEffect = 'move'); this.classList.add('drag-over');"
              ondragleave="this.classList.remove('drag-over');"
              ondrop="handleDepotBoxDrop(event, '${slotKey}')">
-          ${assignedTrain ? buildTrainPillHtml(assignedTrain) : `<span>${labelText}</span>`}
+          ${assignedTrain ? buildTrainPillHtml(assignedTrain) : `<span class="pointer-events-none">${labelText}</span>`}
         </div>
       `;
     }
