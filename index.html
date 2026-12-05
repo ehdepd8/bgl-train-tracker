@@ -2968,11 +2968,51 @@
           <div class="flex-1 overflow-auto custom-scroll">
             <div class="depot-diagram-canvas" style="width: 1760px; height: 840px;">
 
-             <!-- 1. 배선도 SVG 레이어 (캔버스와 동일하게 1760x840으로 1:1 매칭) -->
+             <!-- 1. 배선도 SVG 레이어 -->
               <svg class="depot-svg-layer" viewBox="0 0 1760 840">
-                <!-- 파란색 WCU 구역 경계 점선 -->
-                <line x1="650" y1="14" x2="650" y2="240" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="5,4" />
-                <line x1="590" y1="442" x2="590" y2="812" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="5,4" />
+                <!-- ================= [0. WCU 구역별 연한 배경 면(Zone Shading) & 워터마크] ================= -->
+                <g opacity="0.68">
+                  <!-- WCU 15 (상단 좌측 + 세척고 + DPS51~49) -->
+                  <polygon points="20,40 650,40 650,265 495,265 495,335 675,335 675,382 20,382" fill="#eef2ff" />
+                  <text x="45" y="75" font-size="24" font-weight="900" font-family="monospace" fill="#6366f1" opacity="0.32">WCU 15</text>
+
+                  <!-- WCU 14 (상단 우측 DPS15~01 + 우측 DEPOT 파란선) -->
+                  <polygon points="650,40 1130,40 1130,265 650,265" fill="#fffbeb" />
+                  <rect x="1250" y="295" width="125" height="105" rx="6" fill="#fffbeb" />
+                  <text x="1015" y="75" font-size="24" font-weight="900" font-family="monospace" fill="#d97706" opacity="0.32">WCU 14</text>
+
+                  <!-- WCU 16 (도착검수고1·2 + DPS52 + DPS48) -->
+                  <rect x="495" y="265" width="765" height="70" rx="6" fill="#fef2f2" />
+                  <text x="1150" y="292" font-size="18" font-weight="900" font-family="monospace" fill="#dc2626" opacity="0.30">WCU 16</text>
+
+                  <!-- WCU 13 (보라선 우측 특수선 구역) -->
+                  <polygon points="675,335 1230,335 1230,680 1020,680 825,382 675,382" fill="#fdf4ff" />
+                  <text x="1125" y="365" font-size="18" font-weight="900" font-family="monospace" fill="#c026d3" opacity="0.30">WCU 13</text>
+
+                  <!-- WCU 8 (우측 Main Line 본선 구역) -->
+                  <rect x="1375" y="295" width="275" height="105" rx="6" fill="#f0fdfa" />
+                  <text x="1565" y="315" font-size="18" font-weight="900" font-family="monospace" fill="#0d9488" opacity="0.38">WCU 8</text>
+
+                  <!-- WCU 12 (하단 유치선 좌측) -->
+                  <polygon points="20,445 590,445 590,622 480,622 480,670 315,670 315,768 590,768 590,812 20,812" fill="#ecfdf5" />
+                  <text x="45" y="775" font-size="24" font-weight="900" font-family="monospace" fill="#059669" opacity="0.30">WCU 12</text>
+
+                  <!-- WCU 10 (하단 유치선 우측) -->
+                  <polygon points="590,445 995,445 1190,720 1190,812 590,812 590,768 865,768 865,670 695,670 695,622 590,622" fill="#f5f3ff" />
+                  <text x="1065" y="775" font-size="24" font-weight="900" font-family="monospace" fill="#7c3aed" opacity="0.30">WCU 10</text>
+
+                  <!-- WCU 11 (하단 중앙 계단형 섬 구역) -->
+                  <polygon points="480,622 695,622 695,670 865,670 865,768 315,768 315,670 480,670" fill="#e0f2fe" />
+                </g>
+
+                <!-- 파란색 WCU 구역 경계 점선 (원본 도면 위치 일치) -->
+                <line x1="650" y1="14" x2="650" y2="255" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="5,4" />
+                <line x1="495" y1="265" x2="495" y2="335" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="5,4" />
+                <line x1="675" y1="342" x2="675" y2="395" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="5,4" />
+                <line x1="590" y1="442" x2="590" y2="622" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="5,4" />
+                <line x1="590" y1="768" x2="590" y2="812" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="5,4" />
+                <polygon points="480,622 695,622 695,670 865,670 865,768 315,768 315,670 480,670"
+                         fill="none" stroke="#0284c7" stroke-width="1.8" stroke-dasharray="5,4" />
                 <line x1="1375" y1="275" x2="1375" y2="415" stroke="#0284c7" stroke-width="2" stroke-dasharray="5,4" />
                 <line x1="1275" y1="610" x2="1445" y2="610" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="5,4" />
 
@@ -3133,14 +3173,14 @@
                 </div>
               </div>
 
-              <!-- WCU 라벨들 -->
+             <!-- WCU 라벨들 -->
               <div class="depot-node depot-wcu-label" style="left:650px; top:10px;">WCU15 &nbsp;|&nbsp; WCU14</div>
-              <div class="depot-node depot-wcu-label" style="left:440px; top:252px;">WCU15 &nbsp;|&nbsp; WCU16</div>
-              <div class="depot-node depot-wcu-label" style="left:660px; top:380px;">WCU15 &nbsp;|&nbsp; WCU13</div>
+              <div class="depot-node depot-wcu-label" style="left:495px; top:255px;">WCU15 &nbsp;|&nbsp; WCU16</div>
+              <div class="depot-node depot-wcu-label" style="left:675px; top:398px;">WCU15 &nbsp;|&nbsp; WCU13</div>
               <div class="depot-node depot-wcu-label" style="left:590px; top:438px;">WCU12 &nbsp;|&nbsp; WCU10</div>
-              <div class="depot-node depot-wcu-label" style="left:590px; top:672px; background:#fff; padding:0 3px;">WCU11</div>
+              <div class="depot-node depot-wcu-label" style="left:590px; top:670px; background:#e0f2fe; padding:0 6px; border-radius:4px;">WCU11</div>
               <div class="depot-node depot-wcu-label" style="left:590px; top:815px;">WCU12 &nbsp;|&nbsp; WCU10</div>
-             <!-- DEPOT (WCU14) | Main Line (WCU8) 구역 경계 라벨 -->
+              <!-- DEPOT (WCU14) | Main Line (WCU8) 구역 경계 라벨 -->
               <div class="depot-node flex items-center gap-3" style="left:1375px; top:290px;">
                 <div class="w-[72px] text-right leading-tight bg-white/90 px-1 rounded">
                   <div class="text-[11px] font-black text-slate-700">DEPOT</div>
