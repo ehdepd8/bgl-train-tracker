@@ -2889,23 +2889,26 @@ if (activeBtn) activeBtn.classList.add('active');
     }
 
     function findStaffFromOtherTeams(targetName) {
+      const cleanTarget = (targetName || '').trim();
       for (const tKey of ['team1', 'team2', 'team3', 'team4']) {
         if (tKey === currentTeamKey) continue;
-        const candidate = (teamsData[tKey].staff || []).find(s => s.name === targetName);
+        const candidate = (teamsData[tKey].staff || []).find(
+          s => (s.name || '').trim() === cleanTarget
+        );
         if (candidate) {
           return {
             id: 'st-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9),
-            name: candidate.name, phone: candidate.phone, color: candidate.color || 'team1',
+            name: candidate.name,
+            phone: candidate.phone || '010-0000-0000',
+            color: candidate.color || tKey,
             icon: (candidate.icon === 'smile' || candidate.icon === true) ? 'smile' : null,
-            location: '미배치', isSupport: true
+            location: '미배치',
+            isSupport: true
           };
         }
       }
-      return {
-        id: 'st-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9),
-        name: targetName, phone: '010-0000-0000', color: 'purple', icon: null,
-        location: '미배치', isSupport: true
-      };
+      // 어느 팀 명단에도 없으면 임의 네임택을 생성하지 않음
+      return null;
     }
 
     function applyAutoArrangementWithSupportLogic(data) {
@@ -2929,10 +2932,17 @@ if (activeBtn) activeBtn.classList.add('active');
       currentStaffList.forEach(s => s.location = '미배치');
 
       const newlyAddedSupports = [];
+      const missingNames = [];
+
       allDutyNamesInSheet.forEach(name => {
-        if (!currentStaffList.some(s => s.name === name)) {
-          currentStaffList.push(findStaffFromOtherTeams(name));
-          newlyAddedSupports.push(name);
+        if (!currentStaffList.some(s => (s.name || '').trim() === name)) {
+          const foundStaff = findStaffFromOtherTeams(name);
+          if (foundStaff) {
+            currentStaffList.push(foundStaff);
+            newlyAddedSupports.push(name);
+          } else {
+            missingNames.push(name);
+          }
         }
       });
 
@@ -2945,7 +2955,8 @@ if (activeBtn) activeBtn.classList.add('active');
         let matchedZone = (stName === '차량기지' || stName === '기지' || stName === '기지입환') ? '기지입환' : validZoneIds.find(z => !z.includes('사전점검') && (z.startsWith(stName) || z.includes(stName) || stName.includes(z.split(' ')[0])));
         if (matchedZone && Array.isArray(names)) {
           names.forEach(name => {
-            const staff = currentStaffList.find(s => s.name === name && s.location === '미배치');
+            const cleanName = (name || '').trim();
+            const staff = currentStaffList.find(s => (s.name || '').trim() === cleanName && s.location === '미배치');
             if (staff) { staff.location = matchedZone; placedDutyCount++; }
           });
         }
@@ -2953,7 +2964,7 @@ if (activeBtn) activeBtn.classList.add('active');
 
       let placedLeaveCount = 0;
       validLeaveList.forEach(name => {
-        const staff = currentStaffList.find(s => s.name === name && s.location === '미배치');
+        const staff = currentStaffList.find(s => (s.name || '').trim() === name && s.location === '미배치');
         if (staff) { staff.location = '휴무자'; placedLeaveCount++; }
       });
 
@@ -2962,8 +2973,11 @@ if (activeBtn) activeBtn.classList.add('active');
       render();
       syncCurrentTeamStaffToCloud();
       showToast(`자동배치 완료! (근무 ${placedDutyCount}명, 휴무 ${placedLeaveCount}명)`);
-    }
 
+      if (missingNames.length > 0) {
+        alert(`등록된 네임택이 없어 배치하지 못한 인원이 있습니다.\n\n- ${missingNames.join(', ')}\n\n근무자 등록에서 추가해 주세요.`);
+      }
+    }
     // -------------------------------------------------------------
     // ★ 시각 기반 자동배치 (08:00 주간팀 / 17:00 야간팀)
     // -------------------------------------------------------------
