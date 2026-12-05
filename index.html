@@ -3079,7 +3079,7 @@
               </svg>
 
               <!-- 2. 상단 경고 배너 & 우측 [주 박 지] + [본 선] 가로 배치 -->
-              <div class="depot-node" style="left:1555px; top:26px;">
+              <div class="depot-node" style="left:1520px; top:26px;">
                 <div class="flex items-center gap-1.5 bg-amber-100 border-2 border-amber-400 px-3 py-0.5 rounded shadow-2xs whitespace-nowrap">
                   <span class="bg-amber-500 text-white text-[10px] font-black px-1.5 rounded">사고복구차</span>
                   <span class="font-black text-xs text-rose-700">기지관제 외 조작금지!</span>
@@ -3087,7 +3087,7 @@
               </div>
 
               <!-- [주 박 지] : [본 선] 바로 좌측에 배치 -->
-              <div class="depot-node" style="left:1275px; top:135px;">
+              <div class="depot-node" style="left:1245px; top:135px;">
                 <div class="border-2 border-rose-400 bg-rose-50/90 rounded-lg p-2.5 text-center shadow-sm">
                   <div class="bg-rose-500 text-white text-sm font-black px-3 py-1 rounded mb-2 tracking-widest">주 박 지</div>
                   <div class="grid grid-cols-2 gap-1.5">
@@ -3099,8 +3099,8 @@
                 </div>
               </div>
 
-              <!-- [본 선] : w-[290px] 고정폭 + 내부 버튼 w-full로 겹침 완벽 해결 -->
-              <div class="depot-node" style="left:1555px; top:152px;"
+              <!-- [본 선] : w-[290px] 고정폭 + 좌측으로 35px 이동하여 우측 잘림 해결 -->
+              <div class="depot-node" style="left:1520px; top:152px;"
                    onclick="if(selectedDepotTrainNum) moveTrainToMainLine(selectedDepotTrainNum);"
                    ondragover="event.preventDefault(); this.firstElementChild.classList.add('ring-4','ring-emerald-400');"
                    ondragleave="this.firstElementChild.classList.remove('ring-4','ring-emerald-400');"
