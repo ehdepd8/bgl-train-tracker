@@ -516,56 +516,75 @@
   </div>
 
   <div id="guide-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4" onclick="if(event.target===this) closeGuideModal()">
-    <div class="bg-white border border-slate-300 rounded-2xl max-w-xl w-full p-4 space-y-3 shadow-2xl max-h-[86vh] flex flex-col">
-      <div class="flex items-center justify-between border-b border-slate-200 pb-2 shrink-0">
+    <div class="bg-white border border-slate-300 rounded-2xl max-w-md w-full p-4 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-2">
         <h3 class="font-black text-slate-900 text-sm flex items-center gap-1.5">
-          <i class="fa-solid fa-circle-question text-sky-600"></i> 근무자 배치 현황판 사용법
+          <i class="fa-solid fa-circle-question text-sky-600"></i> 한눈에 보는 사용법
         </h3>
         <button type="button" onclick="closeGuideModal()" class="text-slate-400 hover:text-slate-700">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
 
-      <div class="custom-scroll overflow-y-auto space-y-2.5 text-xs text-slate-700 pr-1 flex-1">
-        <div class="p-2.5 bg-rose-50/70 border border-rose-200 rounded-xl space-y-1">
-          <div class="font-black text-rose-950">1. 역사명 클릭 · 더블클릭 · 다중 선택</div>
-          <ul class="list-disc pl-4 space-y-1 leading-relaxed">
-            <li><strong>한 번 클릭</strong>: 역사 <strong>외부</strong> 표시 전환(다시 한 번 클릭 시 정상 복귀).</li>
-            <li><strong>두 번 클릭</strong>: <strong>PSD 장애 · 통신 불량 · 순환승차 · 기타</strong> 등록 또는 해제(등록/복구 시 특이사항에 자동 기록).</li>
-            <li><strong>Ctrl(Cmd) + 클릭</strong>: 원하는 역사들을 골라 <strong>개별 다중 선택</strong>.</li>
-            <li><strong>Shift + 클릭</strong>: 기준 역에서 대상 역까지 <strong>구간 전체를 한 번에 다중 선택</strong>한 뒤 선택된 역 상단을 더블클릭하면 일괄 등록/해제 가능.</li>
-          </ul>
+      <div class="space-y-2 text-xs text-slate-800">
+        <div class="p-2.5 bg-rose-50/70 border border-rose-200 rounded-xl space-y-1.5">
+          <div class="font-black text-rose-900 text-[11px]">역사 조작</div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-1.5 py-0.5 rounded bg-white border border-rose-200 font-black text-[11px] shrink-0">클릭 1번</span>
+            <span class="font-semibold text-right">외부 표시 전환</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-1.5 py-0.5 rounded bg-white border border-rose-200 font-black text-[11px] shrink-0">클릭 2번</span>
+            <span class="font-semibold text-right">PSD·통신·순환승차·기타 등록/해제</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-1.5 py-0.5 rounded bg-white border border-rose-200 font-mono font-black text-[11px] shrink-0">Ctrl + 클릭</span>
+            <span class="font-semibold text-right">원하는 역 다중 선택</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-1.5 py-0.5 rounded bg-white border border-rose-200 font-mono font-black text-[11px] shrink-0">Shift + 클릭</span>
+            <span class="font-semibold text-right">시작 역 ~ 끝 역 구간 일괄 선택</span>
+          </div>
         </div>
 
-        <div class="p-2.5 bg-sky-50/80 border border-sky-200 rounded-xl space-y-1">
-          <div class="font-black text-sky-950">2. 네임택 및 열차 이동</div>
-          <ul class="list-disc pl-4 space-y-1 leading-relaxed">
-            <li><strong>네임택 이동</strong>: 네임택을 <strong>드래그</strong>하거나, 클릭해 선택한 뒤 이동할 <strong>역사 · 본사 · 휴무자 · 미배치 · 열차</strong> 영역을 <strong>클릭</strong>해 배치합니다.</li>
-            <li><strong>열차(1~25편성)</strong>: 상단 열차 헤더 <strong>한 번 클릭</strong>은 본선↔기지 전환, <strong>두 번 클릭</strong>은 열차 불량(통신/출입문/기타) 등록·해제입니다. 열차 탑승 시 <strong>탑승기록</strong>에 자동 기록됩니다.</li>
-            <li><strong>타 팀 지원 복사</strong>: 네임택 선택 후 <strong>Ctrl+C</strong>(또는 우클릭/길게 누르기 → 복사)하고 다른 팀 탭에서 <strong>Ctrl+V</strong>(또는 모바일 붙여넣기 버튼)를 누르면 <strong>지원</strong> 네임택으로 추가됩니다.</li>
-          </ul>
+        <div class="p-2.5 bg-sky-50/80 border border-sky-200 rounded-xl space-y-1.5">
+          <div class="font-black text-sky-900 text-[11px]">네임택 · 열차 · 기지</div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-1.5 py-0.5 rounded bg-white border border-sky-200 font-black text-[11px] shrink-0">드래그 / 클릭→영역</span>
+            <span class="font-semibold text-right">네임택·열차 이동 (탑승기록 자동 저장)</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-1.5 py-0.5 rounded bg-white border border-sky-200 font-black text-[11px] shrink-0">열차 1번 / 2번</span>
+            <span class="font-semibold text-right">본선↔기지 전환 / 불량 등록·해제</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-1.5 py-0.5 rounded bg-white border border-sky-200 font-mono font-black text-[11px] shrink-0">Ctrl+C → Ctrl+V</span>
+            <span class="font-semibold text-right">타 팀 지원 네임택 복사·붙여넣기</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-1.5 py-0.5 rounded bg-white border border-sky-200 font-black text-[11px] shrink-0">기지 탭</span>
+            <span class="font-semibold text-right">선로 칩 클릭·드래그 배치 및 본선 연동</span>
+          </div>
         </div>
 
-        <div class="p-2.5 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-1">
-          <div class="font-black text-emerald-950">3. 자동배치 및 미등록 인원 안내</div>
-          <ul class="list-disc pl-4 space-y-1 leading-relaxed">
-            <li><strong>시간별 자동배치</strong>: 매일 <strong>08:00</strong>(주간팀)과 <strong>17:00</strong>(야간팀)에 근무표 시트 기준으로 자동 배치됩니다.</li>
-            <li><strong>수동 자동배치</strong>: 상단 <strong>팀별 자동배치</strong>에서 날짜를 선택해 <strong>자동배치 실행</strong> 버튼을 누르면 해당 일자 기준으로 배치됩니다.</li>
-            <li><strong>명단 미등록 시</strong>: 시트에 이름이 있지만 등록된 네임택이 없으면 임의 네임택을 생성하지 않고 <strong>상단 토스트</strong>와 <strong>특이사항</strong>에 남겨 안내합니다.</li>
-          </ul>
-        </div>
-
-        <div class="p-2.5 bg-indigo-50/70 border border-indigo-200 rounded-xl space-y-1">
-          <div class="font-black text-indigo-950">4. 차량기지 배선도 · 특이사항 · 단축키</div>
-          <ul class="list-disc pl-4 space-y-1 leading-relaxed">
-            <li><strong>기지 탭</strong>: 열차 칩을 <strong>드래그</strong>하거나 <strong>클릭</strong>한 뒤 DPS/검수고/본선 칸을 누르면 배치가 저장되고 본선/기지 상태와 연동됩니다. 우측 <strong>미배치</strong> 영역이나 <strong>비우기</strong>로 회수할 수 있습니다.</li>
-            <li><strong>특이사항</strong>: 입력창으로 직접 추가하거나 항목을 <strong>더블클릭/연필</strong>로 수정, <strong>X</strong>로 개별 삭제, <strong>전체삭제</strong>로 정리할 수 있습니다.</li>
-            <li><strong>단축키</strong>: <code>Ctrl+C</code> 복사, <code>Ctrl+V</code> 붙여넣기, <code>Delete/Backspace</code> 선택 삭제, <code>Esc</code> 선택 해제 및 모달 닫기.</li>
-          </ul>
+        <div class="p-2.5 bg-emerald-50/80 border border-emerald-200 rounded-xl space-y-1.5">
+          <div class="font-black text-emerald-900 text-[11px]">자동배치 · 특이사항 · 단축키</div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-1.5 py-0.5 rounded bg-white border border-emerald-200 font-mono font-black text-[11px] shrink-0">08:00 / 17:00</span>
+            <span class="font-semibold text-right">주·야간 자동배치 (달력 수동실행 가능)</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-1.5 py-0.5 rounded bg-white border border-emerald-200 font-black text-[11px] shrink-0">미등록 인원</span>
+            <span class="font-semibold text-right">네임택 미생성 · 토스트 & 특이사항 기록</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-1.5 py-0.5 rounded bg-white border border-emerald-200 font-mono font-black text-[11px] shrink-0">Del / Esc</span>
+            <span class="font-semibold text-right">선택 삭제 / 선택·모달 닫기</span>
+          </div>
         </div>
       </div>
 
-      <div class="flex justify-end pt-2 border-t border-slate-200 shrink-0">
+      <div class="flex justify-end pt-2 border-t border-slate-200">
         <button type="button" onclick="closeGuideModal()" class="px-3.5 py-1.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-black rounded-lg">
           확인
         </button>
