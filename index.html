@@ -2976,7 +2976,18 @@ if (activeBtn) activeBtn.classList.add('active');
 
       const prefix = isScheduled ? `[${slotTag}:00 자동배치] ` : '';
       if (missingNames.length > 0) {
-        showToast(`${prefix}완료 (근무 ${placedDutyCount}, 휴무 ${placedLeaveCount}) · 미등록: ${missingNames.join(', ')}`);
+        const now = new Date();
+        const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        const teamNum = currentTeamKey.replace('team', '');
+        const memoLine = `[${timeStr} ${teamNum}팀 자동배치 미배치(네임택 없음): ${missingNames.join(', ')}]`;
+
+        sharedNoticeMemo = (sharedNoticeMemo && sharedNoticeMemo.trim().length > 0)
+          ? (memoLine + '\n' + sharedNoticeMemo.trim())
+          : memoLine;
+
+        syncFacilityStatusToCloud();
+        renderNoticeMemoList();
+        showToast(`${prefix}완료 (근무 ${placedDutyCount}, 휴무 ${placedLeaveCount}) · 미등록 특이사항 기록`);
       } else {
         showToast(`${prefix}자동배치 완료! (근무 ${placedDutyCount}명, 휴무 ${placedLeaveCount}명)`);
       }
