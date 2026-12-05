@@ -18,7 +18,7 @@
     #zoom-container { transform-origin: 0 0; transition: transform 0.05s ease-out; width: max-content; height: max-content; }
     .app-viewport-container { width: 1846px; min-height: 850px; display: flex; flex-direction: column; justify-content: flex-start; padding: 8px; }
     .grid-cols-25 { display: grid; grid-template-columns: repeat(25, minmax(0, 1fr)); gap: 3px; }
-    .matrix-layout-grid { display: grid; grid-template-columns: 295px repeat(8, minmax(0, 1fr)) 285px; grid-template-rows: repeat(3, minmax(0, 1fr)) 95px; gap: 5px; }
+    .matrix-layout-grid { display: grid; grid-template-columns: 295px repeat(8, minmax(0, 1fr)) 285px; grid-template-rows: repeat(3, minmax(0, 1fr)) 106px; gap: 5px; }
     .nametag { cursor: grab; transition: transform 0.1s ease, box-shadow 0.1s ease, border-color 0.15s ease, opacity 0.2s ease, filter 0.2s ease; touch-action: none; position: relative; }
     .nametag:active { cursor: grabbing; transform: scale(0.97); }
     .nametag.dragging { opacity: 0.35 !important; }
@@ -168,11 +168,6 @@
             <i class="fa-solid fa-triangle-exclamation text-amber-600 text-xs"></i>
             <span class="text-amber-800 font-semibold">역사불량:</span>
             <strong id="stat-station-issue" class="text-amber-900 font-black">0</strong>
-          </div>
-          <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded">
-            <i class="fa-solid fa-user-check text-sky-600"></i>
-            <span class="text-slate-600 font-semibold">총원:</span>
-            <strong id="stat-total" class="text-sky-800 font-black">0명</strong>
           </div>
 
           <button onclick="resetZoomScale()" class="px-2 py-0.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded border border-slate-300 text-xs flex items-center gap-1">
@@ -712,22 +707,24 @@
         `;
       });
 
-      // 4행: 휴무자 (기지입환 2열 시작점 ~ 부원 9열 끝까지 정렬)
+      // 4행: 휴무자 (기지입환 2열 시작점 ~ 부원 9열 끝까지 정렬 + 헤더 우측 인원 현황 통합)
       html += `
         <div class="col-start-2 col-span-8 flex h-full min-h-0">
-          <div class="flex-1 station-card bg-white border border-slate-300 rounded-md px-1 py-0.5 flex flex-col shadow-xs min-w-0" data-zone-id="휴무자">
-            <div class="flex items-center justify-between border-b border-slate-200 pb-0.5 mb-0.5 text-[21px] leading-none shrink-0 px-0.5">
-              <div class="flex items-center gap-2 font-black text-slate-800"><i class="fa-solid fa-bed text-amber-500 text-lg"></i><span>휴 무 자</span></div>
-              <span id="badge-off-count" class="font-black text-xs px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300">0명</span>
+          <div class="flex-1 station-card bg-white border border-slate-300 rounded-md px-1.5 py-0.5 flex flex-col shadow-xs min-w-0" data-zone-id="휴무자">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-0.5 mb-0.5 text-[21px] leading-none shrink-0 px-0.5 gap-2">
+              <div class="flex items-center gap-2 font-black text-slate-800 shrink-0"><i class="fa-solid fa-bed text-amber-500 text-lg"></i><span>휴 무 자</span></div>
+              <div class="flex items-center gap-1.5 flex-wrap justify-end">
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded bg-slate-800 text-white text-xs font-black shadow-2xs">총원 <strong id="stat-total-count" class="text-[14px] text-amber-300 font-mono">0</strong>명</span>
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded bg-sky-50 text-sky-900 border border-sky-300 text-xs font-black">운행 <strong id="stat-drive-count" class="text-[14px] text-sky-700 font-mono">0</strong>명</span>
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded bg-yellow-100 text-yellow-900 border border-yellow-300 text-xs font-black">고객 <strong id="stat-safe-count" class="text-[14px] text-yellow-800 font-mono">0</strong>명</span>
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded bg-fuchsia-100 text-fuchsia-900 border border-fuchsia-300 text-xs font-black">일근자 <strong id="stat-day-count" class="text-[14px] text-fuchsia-800 font-mono">0</strong>명</span>
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 text-xs font-black">휴무 <strong id="badge-off-count" class="text-[14px] text-amber-800 font-mono">0</strong>명</span>
+              </div>
             </div>
             <div class="station-dropzone off-duty-dropzone custom-scroll !gap-1 !p-0.5 overflow-y-auto bg-slate-50/60 rounded border border-slate-200 flex-1"></div>
           </div>
         </div>
       `;
-
-      main.innerHTML = html;
-      document.getElementById('zoom-container').classList.remove('hidden');
-    }
 
     // 화면 첫 로딩 검증
     async function checkAuthOnLoad() {
@@ -2489,14 +2486,30 @@
       const refTeamKey = (currentTeamKey === 'depot') ? `team${getInitialOpenTeamNum()}` : currentTeamKey;
       const currentStaff = (teamsData[refTeamKey] && teamsData[refTeamKey].staff) ? teamsData[refTeamKey].staff : [];
 
-      const badgeOff = document.getElementById('badge-off-count');
-      if (badgeOff) badgeOff.textContent = `${currentStaff.filter(s => s.location === '휴무자').length}명`;
-      const badgeHq = document.getElementById('badge-hq-count');
-      if (badgeHq) badgeHq.textContent = `${currentStaff.filter(s => s.location === '본사').length}명`;
-      const badgeUnassigned = document.getElementById('badge-unassigned-count');
-      if (badgeUnassigned) badgeUnassigned.textContent = `${currentStaff.filter(s => s.location === '미배치').length}명`;
+      const offStaff = currentStaff.filter(s => s.location === '휴무자');
+      const hqStaff = currentStaff.filter(s => s.location === '본사');
+      const unassignedStaff = currentStaff.filter(s => s.location === '미배치');
+      const workingStaff = currentStaff.filter(s => s.location !== '휴무자' && s.location !== '미배치');
 
-      document.getElementById('stat-total').textContent = `${currentStaff.filter(s => s.location !== '휴무자' && s.location !== '미배치').length}명`;
+      const safeCount = workingStaff.filter(s => s.color === 'safe_guard' || s.color === 'amber').length;
+      const dayCount = workingStaff.filter(s => s.color === 'purple').length;
+      const driveCount = workingStaff.filter(s => !['safe_guard', 'amber', 'purple'].includes(s.color)).length;
+
+      const badgeOff = document.getElementById('badge-off-count');
+      if (badgeOff) badgeOff.textContent = offStaff.length;
+      const badgeHq = document.getElementById('badge-hq-count');
+      if (badgeHq) badgeHq.textContent = `${hqStaff.length}명`;
+      const badgeUnassigned = document.getElementById('badge-unassigned-count');
+      if (badgeUnassigned) badgeUnassigned.textContent = `${unassignedStaff.length}명`;
+
+      const statTotalEl = document.getElementById('stat-total-count');
+      if (statTotalEl) statTotalEl.textContent = workingStaff.length;
+      const statDriveEl = document.getElementById('stat-drive-count');
+      if (statDriveEl) statDriveEl.textContent = driveCount;
+      const statSafeEl = document.getElementById('stat-safe-count');
+      if (statSafeEl) statSafeEl.textContent = safeCount;
+      const statDayEl = document.getElementById('stat-day-count');
+      if (statDayEl) statDayEl.textContent = dayCount;
 
       const trainStaff = currentStaff.filter(s => s.location.startsWith('train-'));
       const trainBadge = document.getElementById('badge-train-count');
