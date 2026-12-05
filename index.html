@@ -16,7 +16,7 @@
     * { box-sizing: border-box; -webkit-user-select: none; user-select: none; }
     html, body { width: 100%; height: 100%; margin: 0; padding: 0; background-color: #f1f5f9; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif; overflow: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y pinch-zoom; }
     #zoom-container { transform-origin: 0 0; transition: transform 0.05s ease-out; width: max-content; height: max-content; }
-    .app-viewport-container { width: 1860px; min-height: 850px; display: flex; flex-direction: column; justify-content: flex-start; padding: 8px; }
+    .app-viewport-container { width: 1846px; min-height: 850px; display: flex; flex-direction: column; justify-content: flex-start; padding: 8px; }
     .grid-cols-25 { display: grid; grid-template-columns: repeat(25, minmax(0, 1fr)); gap: 3px; }
     .matrix-layout-grid { display: grid; grid-template-columns: 295px repeat(8, minmax(0, 1fr)) 285px; grid-template-rows: repeat(3, minmax(0, 1fr)) 95px; gap: 5px; }
     .nametag { cursor: grab; transition: transform 0.1s ease, box-shadow 0.1s ease, border-color 0.15s ease, opacity 0.2s ease, filter 0.2s ease; touch-action: none; position: relative; }
@@ -72,7 +72,7 @@
     .station-card.is-away.is-circular .station-status-overlay { display: flex; background: linear-gradient(90deg, #1e293b 45%, #ea580c 55%); color: #ffffff; font-size: 10.5px; padding: 0 2px; }
 
     /* 차량기지 배선도 전용 스타일 */
-    .depot-diagram-canvas { position: relative; width: 1700px; height: 838px; background: #ffffff; border: 2px solid #cbd5e1; border-radius: 12px; overflow: hidden; flex-shrink: 0; }
+    .depot-diagram-canvas { position: relative; width: 1710px; height: 838px; background: #ffffff; border: 2px solid #cbd5e1; border-radius: 12px; overflow: hidden; flex-shrink: 0; }
     .depot-svg-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
     .depot-node { position: absolute; transform: translate(-50%, -50%); z-index: 10; }
     .depot-slot-box { min-width: 62px; height: 26px; border: 1.5px solid #475569; border-radius: 3px; background-color: #ffffff; font-size: 11px; font-family: monospace; font-weight: 800; color: #1e293b; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.12s ease; padding: 0 4px; box-shadow: 0 1px 2px rgba(0,0,0,0.08); white-space: nowrap; }
@@ -3094,7 +3094,7 @@
               <div style="position: relative; width: 100%; height: 100%; top: -10px;">
 
                 <!-- 1. 배선도 SVG 레이어 -->
-               <svg class="depot-svg-layer" viewBox="0 0 1690 840" style="width: 1700px; height: 840px;">
+               <svg class="depot-svg-layer" viewBox="0 0 1710 840" style="width: 1710px; height: 840px;">
               
                 <!-- ================= [0. WCU 구역별 배경 면(Zone Shading) - 전체 통합 완성본] ================= -->
                 <g opacity="0.45">
@@ -3118,10 +3118,10 @@
                            fill="#f3e8ff" />
                   <text x="1125" y="368" font-size="18" font-weight="900" font-family="monospace" fill="#9333ea" opacity="0.36">WCU 13</text>
 
-                 <!-- WCU 8 (우측 Main Line 본선 구역 - 오른쪽 끝을 1682(1378+304)에 맞춰 본선·특이사항 틀과 정렬) -->
-                  <rect x="1375" y="265" width="307" height="145" rx="6"
-                        fill="#ccfbf1" />
-                  <text x="1585" y="292" font-size="18" font-weight="900" font-family="monospace" fill="#0f766e" opacity="0.42">WCU 8</text>
+                 <!-- WCU 8 (우측 Main Line 본선 구역 - 1375~1695) -->
+<rect x="1375" y="265" width="320" height="145" rx="6"
+      fill="#ccfbf1" />
+<text x="1595" y="292" font-size="18" font-weight="900" font-family="monospace" fill="#0f766e" opacity="0.42">WCU 8</text>
 
                   <!-- WCU 12 (DPS46 우측 x=65부터 모터카 A·B 포함 + 하단 y=836까지 확장해 WCU12|10 라벨 덮음) -->
                   <polygon points="65,382 275,382 275,404 590,404 590,622 480,622 480,670 315,670 315,768 590,768 590,836 15,836 15,525 65,525"
@@ -3137,13 +3137,13 @@
                   <polygon points="480,622 695,622 695,670 865,670 865,768 315,768 315,670 480,670"
                            fill="#e0f2fe" />
 
-                  <!-- 우측 상단 패널 (사고복구차 + 본 선 : y=16~260 으로 WCU 8(265)과 5px 간격 확보) -->
-                  <rect x="1375" y="16" width="313" height="244" rx="10"
-                        fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5" />
+                  <!-- 우측 상단 패널 (사고복구차 + 본 선 : 1375~1695) -->
+<rect x="1375" y="16" width="320" height="244" rx="10"
+      fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5" />
 
-                  <!-- 우측 하단 패널 (기지 특이사항 : y=418~836 으로 하단 테두리 잘림 방지) -->
-                  <rect x="1375" y="418" width="313" height="418" rx="10"
-                        fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5" />
+<!-- 우측 하단 패널 (기지 특이사항 : 1375~1695) -->
+<rect x="1375" y="418" width="320" height="418" rx="10"
+      fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5" />
                 </g>
                 
                 <!-- 파란색 WCU 구역 경계 점선 (원본 도면 위치 일치) -->
@@ -3173,9 +3173,9 @@
                 <line x1="205" y1="318" x2="1265" y2="318" stroke="#dc2626" stroke-width="3.2" />
                 <polyline points="720,318 760,272 980,272 1020,318" fill="none" stroke="#dc2626" stroke-width="2.5" />
 
-                <!-- ================= [3. 우측 Main Line (PS 11 / PS 10) & 주황색 수직선] ================= -->
-                <line x1="1265" y1="318" x2="1682" y2="318" stroke="#0284c7" stroke-width="3.5" />
-                <line x1="1285" y1="382" x2="1682" y2="382" stroke="#0284c7" stroke-width="3.5" />
+                <!-- 우측 Main Line 파란 선로 끝점도 1695에 맞춤 -->
+<line x1="1265" y1="318" x2="1695" y2="318" stroke="#0284c7" stroke-width="3.5" />
+<line x1="1285" y1="382" x2="1695" y2="382" stroke="#0284c7" stroke-width="3.5" />
                 <line x1="1315" y1="318" x2="1375" y2="382" stroke="#0284c7" stroke-width="2.5" />
                 <polyline points="1285,382 1265,402 1265,724 1245,744 969,744" fill="none" stroke="#f59e0b" stroke-width="3" />
 
@@ -3236,7 +3236,7 @@
               </svg>
 
               <!-- 2. 상단 경고 배너 & 우측 [주 박 지] + [본 선] 가로 배치 -->
-              <div class="depot-node" style="left:1533px; top:22px;">
+              <div class="depot-node" style="left:1535px; top:22px;">
                 <div class="flex items-center gap-1.5 bg-amber-100 border-2 border-amber-400 px-3 py-0.5 rounded shadow-2xs whitespace-nowrap">
                   <span class="bg-amber-500 text-white text-[10px] font-black px-1.5 rounded">사고복구차</span>
                   <span class="font-black text-xs text-rose-700">기지관제 외 조작금지!</span>
@@ -3257,7 +3257,7 @@
               </div>
 
               <!-- [본 선] -->
-              <div class="depot-node" style="left:1533px; top:146px;"
+              <div class="depot-node" style="left:1535px; top:146px;"
                    onclick="if(selectedDepotTrainNum) moveTrainToMainLine(selectedDepotTrainNum);"
                    ondragover="event.preventDefault(); this.firstElementChild.classList.add('ring-4','ring-emerald-400');"
                    ondragleave="this.firstElementChild.classList.remove('ring-4','ring-emerald-400');"
@@ -3314,9 +3314,8 @@
                 <div class="px-1 mt-1.5">WCU10</div>
               </div>
 
-              <!-- 기지 선로도 우측 하단 특이사항 카드 -->
-              <div class="depot-node bg-amber-50/70 border-2 border-amber-400 rounded-md shadow-xs flex flex-col min-h-0"
-                   style="left:1388px; top:427px; width:290px; height:400px; transform:none;">
+             <div class="depot-node bg-amber-50/70 border-2 border-amber-400 rounded-md shadow-xs flex flex-col min-h-0"
+     style="left:1390px; top:427px; width:290px; height:400px; transform:none;">
                 <div class="bg-amber-400 text-slate-900 text-xs font-black py-1 px-2.5 flex items-center justify-between border-b border-amber-500 shrink-0">
                   <span class="flex items-center gap-1.5"><i class="fa-solid fa-triangle-exclamation text-amber-800"></i> 기지 특이사항</span>
                   <button onclick="clearDepotMemo()" class="text-[9.5px] bg-amber-600 hover:bg-amber-700 px-1.5 py-0.2 rounded font-bold text-white transition shadow-2xs">전체삭제</button>
@@ -3377,8 +3376,8 @@
               ${renderTrackNodePx(1120, 744, 'DPS45', 'DPS45', '!w-24 !bg-amber-50 !border-amber-500')}
 
               <!-- 6. [우측 Main Line (PS 11 · PS 10) & 좌측 외곽선 (DPS46)] -->
-              ${renderTrackNodePx(1510, 318, 'PS11', 'PS 11', '!w-24 !bg-slate-100 !border-slate-500')}
-              ${renderTrackNodePx(1510, 382, 'PS10', 'PS 10', '!w-24 !bg-slate-100 !border-slate-500')}
+              ${renderTrackNodePx(1535, 318, 'PS11', 'PS 11', '!w-24 !bg-slate-100 !border-slate-500')}
+              ${renderTrackNodePx(1535, 382, 'PS10', 'PS 10', '!w-24 !bg-slate-100 !border-slate-500')}
               ${renderTrackNodePx(40, 502, 'DPS46', 'DPS46', '!bg-white !border-slate-500')}
               <!-- 7. [하단 노란색 선로] -->
               ${renderTrackNodePx(655, 504, 'DPS19', 'DPS19')}
