@@ -1,419 +1,4 @@
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
-  <title>근무자 배치 현황판</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
-  
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@400;600;700;800;900&display=swap');
-    * { box-sizing: border-box; -webkit-user-select: none; user-select: none; }
-    html, body { width: 100%; height: 100%; margin: 0; padding: 0; background-color: #f1f5f9; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif; overflow: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y pinch-zoom; }
-    #zoom-container { transform-origin: 0 0; transition: transform 0.05s ease-out; width: max-content; height: max-content; }
-    .app-viewport-container { width: 1860px; min-height: 920px; display: flex; flex-direction: column; justify-content: space-between; padding: 8px; }
-    .grid-cols-25 { display: grid; grid-template-columns: repeat(25, minmax(0, 1fr)); gap: 3px; }
-    .matrix-layout-grid { display: grid; grid-template-columns: 295px repeat(8, minmax(0, 1fr)) 285px; grid-template-rows: repeat(3, minmax(0, 1fr)) 95px; gap: 5px; }
-    .nametag { cursor: grab; transition: transform 0.1s ease, box-shadow 0.1s ease, border-color 0.15s ease, opacity 0.2s ease, filter 0.2s ease; touch-action: none; position: relative; }
-    .nametag:active { cursor: grabbing; transform: scale(0.97); }
-    .nametag.dragging { opacity: 0.35 !important; }
-    .nametag.multi-selected { outline: 3px solid #f97316 !important; outline-offset: 1px; box-shadow: 0 0 10px rgba(249, 115, 22, 0.75) !important; transform: scale(1.02); z-index: 30 !important; }
-    .nametag.drag-insert-before { border-top: 3px solid #0284c7 !important; }
-    .nametag.drag-insert-after { border-bottom: 3px solid #0284c7 !important; }
-    .station-slot-height { min-height: 138px; height: 100%; }
-    .station-dropzone { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3px 2px; gap: 4px; }
-    .station-dropzone.count-1 { justify-content: center; align-items: center; gap: 0; }
-    .station-dropzone.count-2 { justify-content: center; align-items: center; gap: 6px; }
-    .station-dropzone.count-3 { justify-content: space-evenly; align-items: center; gap: 2px; padding: 2px 1px; }
-    .station-dropzone.count-many { justify-content: flex-start; align-items: center; overflow-y: auto; gap: 2px; }
-    .off-duty-dropzone { display: flex !important; flex-direction: row !important; flex-wrap: wrap !important; align-items: flex-start !important; align-content: flex-start !important; justify-content: flex-start !important; gap: 8px !important; padding: 6px !important; }
-    .unassigned-double-dropzone { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; align-content: flex-start !important; gap: 6px !important; padding: 6px !important; overflow-y: auto !important; }
-    .unassigned-double-dropzone .nametag { width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; opacity: 0.55 !important; filter: saturate(0.4) grayscale(30%) !important; box-shadow: none !important; isolation: isolate !important; overflow: hidden !important; }
-    .unassigned-double-dropzone .nametag:hover { opacity: 0.95 !important; filter: saturate(1) grayscale(0%) !important; z-index: 10 !important; }
-    .unassigned-box-muted { background-color: #f1f5f9 !important; border: 2px dashed #cbd5e1 !important; transition: border-color 0.2s ease; }
-    .unassigned-box-muted:hover { border-color: #94a3b8 !important; }
-    .drag-hover { background-color: #e0f2fe !important; outline: 2px dashed #0284c7 !important; outline-offset: -2px; }
-    .station-card { position: relative; }
-    .station-header { position: relative; display: flex; align-items: center; justify-content: center; padding: 4px 6px; user-select: none; overflow: hidden; cursor: pointer; }
-    .station-status-overlay { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; z-index: 10; pointer-events: none; font-weight: 900; letter-spacing: 0.3px; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); animation: blink-overlay 2.4s infinite ease-in-out; }
-    @keyframes blink-overlay { 0%, 55% { opacity: 0; } 70%, 90% { opacity: 0.95; } 100% { opacity: 0; } }
-    .station-card.is-away:not(.is-issue):not(.is-circular) .station-status-overlay { display: flex; background-color: #1e293b; color: #f8fafc; font-size: 13px; }
-    .station-card.is-issue:not(.is-away) .station-status-overlay { display: flex; background-color: #dc2626; color: #fef08a; font-size: 11px; padding: 0 4px; }
-    .station-card.is-away.is-issue .station-status-overlay { display: flex; background: linear-gradient(90deg, #1e293b 45%, #dc2626 55%); color: #ffffff; font-size: 10.5px; padding: 0 2px; }
-    .station-card.is-away .station-dropzone { filter: grayscale(85%) contrast(80%) opacity(0.45); background: repeating-linear-gradient(-45deg, rgba(203, 213, 225, 0.35), rgba(203, 213, 225, 0.35) 6px, transparent 6px, transparent 12px) !important; }
-    .train-issue-card { border: 2px solid #ef4444 !important; box-shadow: 0 0 8px rgba(239, 68, 68, 0.5) !important; animation: pulse-issue 1.4s infinite ease-in-out; }
-    .station-card.is-issue { border: 2.5px solid #ef4444 !important; box-shadow: 0 0 10px rgba(239, 68, 68, 0.45) !important; animation: pulse-issue 1.4s infinite ease-in-out; }
-    @keyframes pulse-issue { 0%, 100% { border-color: #ef4444; } 50% { border-color: #b91c1c; } }
-    .custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
-    .custom-scroll::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
-    .team-tab-btn { transition: all 0.15s ease; color: #475569; }
-    .team-tab-btn.active { background-color: #0284c7 !important; color: #ffffff !important; border-color: #0284c7 !important; box-shadow: 0 1px 3px rgba(2, 132, 199, 0.35) !important; }
-    .badge-common { font-size: 9.5px; padding: 0px 4px; border-radius: 3px; line-height: 14px; height: 14px; display: inline-block; font-weight: 700; transform: scale(0.95); }
-    .badge-ju { background-color: #fef3c7; color: #92400e; }
-    .badge-ya { background-color: #e0e7ff; color: #3730a3; }
-    .badge-bi { background-color: #e2e8f0; color: #475569; }
-    .badge-hyu { background-color: #ffe4e6; color: #be123c; }
-    #toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-30px); background-color: #0f172a; color: #ffffff; padding: 6px 16px; border-radius: 9999px; font-size: 11.5px; font-weight: 700; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3); display: flex; align-items: center; gap: 8px; z-index: 9999; opacity: 0; pointer-events: none; transition: opacity 0.25s ease, transform 0.25s ease; border: 1px solid #334155; }
-    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-    .sidebar-fixed-card { height: 210px !important; max-height: 210px !important; min-height: 210px !important; display: flex !important; flex-direction: column !important; overflow: hidden !important; }
-
-    /* 역사 다중 선택 테두리 */
-    .station-card.station-multi-selected { outline: 3px solid #0284c7 !important; outline-offset: 1px; box-shadow: 0 0 12px rgba(2, 132, 199, 0.75) !important; z-index: 25; }
-
-    /* 순환승차 전용 주황색 스타일 */
-    .station-card.is-circular { border: 2.5px solid #f97316 !important; box-shadow: 0 0 10px rgba(249, 115, 22, 0.45) !important; animation: pulse-circular 1.4s infinite ease-in-out; }
-    @keyframes pulse-circular { 0%, 100% { border-color: #f97316; } 50% { border-color: #c2410c; } }
-    .station-card.is-circular:not(.is-away) .station-status-overlay { display: flex; background-color: #ea580c; color: #ffffff; font-size: 11.5px; padding: 0 4px; }
-    .station-card.is-away.is-circular .station-status-overlay { display: flex; background: linear-gradient(90deg, #1e293b 45%, #ea580c 55%); color: #ffffff; font-size: 10.5px; padding: 0 2px; }
-
-    /* 차량기지 배선도 전용 스타일 */
-    .depot-diagram-canvas { position: relative; width: 1760px; height: 780px; background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 10px; overflow: hidden; flex-shrink: 0; }
-    .depot-svg-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
-    .depot-node { position: absolute; transform: translate(-50%, -50%); z-index: 10; }
-    .depot-slot-box { min-width: 62px; height: 26px; border: 1.5px solid #475569; border-radius: 3px; background-color: #ffffff; font-size: 11px; font-family: monospace; font-weight: 800; color: #1e293b; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.12s ease; padding: 0 4px; box-shadow: 0 1px 2px rgba(0,0,0,0.08); white-space: nowrap; }
-    .depot-slot-box:hover { border-color: #0284c7; background-color: #e0f2fe; transform: scale(1.08); z-index: 30; }
-    .depot-slot-box.drag-over { border: 2px dashed #ea580c !important; background-color: #ffedd5 !important; transform: scale(1.1); z-index: 40; }
-    .depot-slot-box > span { pointer-events: none; }
-    .depot-train-pill { height: 22px; padding: 0 6px; border-radius: 4px; background: linear-gradient(180deg, #fef08a 0%, #facc15 100%); border: 1.5px solid #854d0e; color: #1e293b; font-weight: 900; font-size: 11.5px; display: inline-flex; align-items: center; justify-content: center; gap: 3px; cursor: grab; box-shadow: 0 1px 2px rgba(0,0,0,0.2); white-space: nowrap; }
-    .depot-train-pill:active { cursor: grabbing; transform: scale(0.95); }
-    .depot-train-pill.is-issue { background: linear-gradient(180deg, #fca5a5 0%, #ef4444 100%); border-color: #7f1d1d; color: #ffffff; animation: pulse-issue 1.2s infinite; }
-    .depot-train-pill.selected-chip { outline: 2.5px solid #0284c7; outline-offset: 1px; transform: scale(1.06); }
-    .depot-wcu-label { font-size: 11px; font-weight: 900; color: #0284c7; font-family: monospace; letter-spacing: 0.3px; white-space: nowrap; }
-  </style>
-</head>
-<body>
-
-  <!-- [보안 접속 PIN 모달] -->
-  <div id="pin-auth-modal" style="display: none;" class="fixed inset-0 bg-slate-900/90 backdrop-blur-md flex items-center justify-center z-[99999] p-4">
-    <div class="bg-white border border-slate-300 rounded-2xl max-w-xs w-full p-6 text-center shadow-2xl space-y-4">
-      <div class="w-12 h-12 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mx-auto shadow-xs">
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
-      </div>
-      <div>
-        <h3 class="text-base font-black text-slate-900">시스템 접속 보안 인증</h3>
-        <p class="text-xs text-slate-500 mt-1">접속 비밀번호 4자리를 입력하세요.</p>
-      </div>
-      <div class="space-y-3">
-        <input type="password" id="pin-input" maxlength="4" pattern="[0-9]*" inputmode="numeric" placeholder="● ● ● ●" 
-               class="w-full text-center text-2xl tracking-widest font-black py-2.5 border-2 border-slate-300 rounded-xl focus:border-blue-600 focus:outline-none"
-               onkeydown="if(event.key==='Enter') { event.preventDefault(); checkPinAuth(); }">
-        <p id="pin-error-msg" class="text-xs font-bold text-rose-600 hidden">비밀번호가 올바르지 않습니다.</p>
-      </div>
-      <button onclick="checkPinAuth()" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-black text-sm rounded-xl shadow-xs transition">
-        확인 및 접속
-      </button>
-    </div>
-  </div>
-  
-  <div id="zoom-container" class="hidden">
-    <div class="app-viewport-container">
-
-      <div id="toast">
-        <i class="fa-solid fa-circle-check text-emerald-400 text-xs"></i>
-        <span id="toast-message">클라우드와 실시간 동기화되었습니다.</span>
-      </div>
-
-      <!-- 헤더 바 -->
-      <header class="bg-white border border-slate-300 rounded-lg px-3 py-1 flex items-center justify-between shadow-xs shrink-0 mb-1">
-        <div class="flex items-center gap-1.5">
-          <div class="bg-blue-600 text-white w-7 h-7 rounded flex items-center justify-center font-black text-sm shadow-xs">
-            <i class="fa-solid fa-train-subway"></i>
-          </div>
-          <h1 class="text-sm md:text-base font-black tracking-tight text-slate-900 mr-1">근무자 배치 현황판</h1>
-          
-          <div class="flex items-center bg-slate-100 p-0.5 rounded border border-slate-300 ml-1">
-            <button onclick="switchTeam('team1')" id="tab-team1" class="team-tab-btn px-2.5 py-0.5 text-xs font-black rounded text-slate-600 hover:text-slate-900 border border-transparent">1팀</button>
-            <button onclick="switchTeam('team2')" id="tab-team2" class="team-tab-btn px-2.5 py-0.5 text-xs font-black rounded text-slate-600 hover:text-slate-900 border border-transparent">2팀</button>
-            <button onclick="switchTeam('team3')" id="tab-team3" class="team-tab-btn px-2.5 py-0.5 text-xs font-black rounded text-slate-600 hover:text-slate-900 border border-transparent">3팀</button>
-            <button onclick="switchTeam('team4')" id="tab-team4" class="team-tab-btn px-2.5 py-0.5 text-xs font-black rounded text-slate-600 hover:text-slate-900 border border-transparent">4팀</button>
-            <div class="w-px h-3.5 bg-slate-300 mx-0.5"></div>
-            <button onclick="switchTeam('depot')" id="tab-depot" class="team-tab-btn px-2.5 py-0.5 text-xs font-black rounded text-indigo-700 hover:text-indigo-950 border border-transparent flex items-center gap-1">
-              <i class="fa-solid fa-warehouse text-[10px]"></i> 기지
-            </button>
-          </div>
-
-          <button id="current-duty-badge" class="hidden items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 active:bg-emerald-200 border border-emerald-300 px-2 py-0.5 rounded text-xs transition cursor-pointer">
-            <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-            <strong id="current-duty-badge-text" class="text-emerald-800 font-black"></strong>
-          </button>
-
-          <div id="sync-status" class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded text-xs select-none">
-            <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span class="text-slate-600 font-bold">실시간 연동</span>
-          </div>
-        </div>
-
-        <div class="flex items-center space-x-2 text-xs">
-          <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded">
-            <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-            <span class="text-slate-600 font-semibold">본선운행:</span>
-            <strong id="stat-active" class="text-emerald-700 font-black">16</strong>
-          </div>
-          <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded">
-            <span class="inline-block w-2.5 h-2.5 rounded-full bg-slate-400"></span>
-            <span class="text-slate-600 font-semibold">기지대기:</span>
-            <strong id="stat-depot" class="text-slate-700 font-black">9</strong>
-          </div>
-          <div class="flex items-center gap-1.5 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded">
-            <span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-600 animate-ping"></span>
-            <span class="text-rose-700 font-semibold">열차불량:</span>
-            <strong id="stat-issue" class="text-rose-800 font-black">0</strong>
-          </div>
-          <div class="flex items-center gap-1.5 bg-amber-50 border border-amber-300 px-2 py-0.5 rounded">
-            <i class="fa-solid fa-triangle-exclamation text-amber-600 text-xs"></i>
-            <span class="text-amber-800 font-semibold">역사불량:</span>
-            <strong id="stat-station-issue" class="text-amber-900 font-black">0</strong>
-          </div>
-          <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded">
-            <i class="fa-solid fa-user-check text-sky-600"></i>
-            <span class="text-slate-600 font-semibold">총원:</span>
-            <strong id="stat-total" class="text-sky-800 font-black">0명</strong>
-          </div>
-
-          <button onclick="resetZoomScale()" class="px-2 py-0.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded border border-slate-300 text-xs flex items-center gap-1">
-            <i class="fa-solid fa-magnifying-glass"></i> <span id="zoom-percent-text">100%</span>
-          </button>
-          <div class="h-4 w-px bg-slate-300 mx-1"></div>
-          <button onclick="openCalendarDialog()" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded shadow-xs text-xs transition flex items-center gap-1.5">
-            <i class="fa-solid fa-calendar-days text-emerald-200"></i> 팀별 자동배치
-          </button>
-          <button onclick="openAddModal()" class="px-2.5 py-1 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded shadow-xs text-xs transition flex items-center gap-1">
-            <i class="fa-solid fa-plus"></i> 근무자 등록
-          </button>
-          <button onclick="resetCurrentTeamOnly()" class="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-bold rounded text-xs transition flex items-center gap-1">
-            <i class="fa-solid fa-rotate-left text-amber-600"></i> 팀초기화
-          </button>
-          <button onclick="lockScreenManual()" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-bold rounded text-xs transition flex items-center gap-1">
-            <span class="text-xs">🔒</span> 로그아웃
-          </button>
-          <div id="live-clock" class="font-mono font-black text-slate-900 bg-slate-100 border border-slate-300 px-2.5 py-0.5 rounded text-sm tracking-wider shadow-2xs hidden lg:flex items-center justify-center">
-            00:00:00
-          </div>
-        </div>
-      </header>
-
-      <!-- 1. 상단 25편성 -->
-      <section id="top-trains-section" class="bg-white border border-slate-300 rounded-lg p-1.5 shadow-xs shrink-0 mb-1">
-        <div class="flex items-center justify-between text-[11px] mb-1 px-1">
-          <div class="font-black text-slate-800 flex items-center gap-1.5">
-            <i class="fa-solid fa-arrows-split-up-and-left text-blue-600"></i>
-            열차 편성 운용 (본선 ➔ 불량 ➔ 기지 순 정렬)
-            <span class="text-slate-400 font-normal ml-1">클릭: 운행↔기지 | <strong class="text-rose-600 font-bold">더블클릭: 불량(⚠️) 세부지정/해제</strong></span>
-          </div>
-          <div class="flex items-center gap-3 font-bold text-[10px]">
-            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-xs bg-emerald-500"></span> 본선운행</span>
-            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-xs bg-rose-600"></span> 불량(⚠️)</span>
-            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-xs bg-slate-300"></span> 기지대기</span>
-          </div>
-        </div>
-        <div id="trains-grid" class="grid-cols-25 w-full"></div>
-      </section>
-
-      <!-- 2. 중앙 메인: 동적으로 서버에서 생성되는 텅 빈 박스 -->
-      <main id="main-grid" class="flex-1 matrix-layout-grid min-h-0 w-full"></main>
-
-      <!-- 3. 차량기지 선로 및 DPS 배치도 뷰 ('기지' 탭 클릭 시 표시) -->
-      <section id="depot-view" class="hidden flex-1 bg-white border-2 border-slate-400 rounded-lg p-2.5 shadow-xs min-h-0 w-full flex-col justify-between overflow-auto"></section>
-
-    </div>
-  </div>
-
-  <!-- 모달들 -->
-  <div id="calendar-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
-    <div class="bg-white border border-slate-300 rounded-2xl max-w-sm w-full p-4 space-y-3 shadow-2xl">
-      <div class="flex justify-between items-center bg-slate-50 border border-slate-200 p-2.5 rounded-xl">
-        <div class="font-black text-sm text-slate-800">📍 <span id="cal-team-label">1팀</span> 근무 달력</div>
-        <div class="flex gap-1 font-black text-[10px]"><span class="badge-common badge-ju">주</span><span class="badge-common badge-ya">야</span><span class="badge-common badge-bi">비</span><span class="badge-common badge-hyu">휴</span></div>
-      </div>
-      <div class="bg-white border border-slate-200 rounded-xl p-3">
-        <div class="flex justify-between items-center mb-2 px-1">
-          <button type="button" class="px-2 py-1 bg-slate-100 hover:bg-slate-200 rounded text-xs font-black text-slate-600" onclick="changeCalMonth(-1)">◀</button>
-          <div class="font-black text-sm text-slate-800" id="calMonthTitle">2026년 10월</div>
-          <button type="button" class="px-2 py-1 bg-slate-100 hover:bg-slate-200 rounded text-xs font-black text-slate-600" onclick="changeCalMonth(1)">▶</button>
-        </div>
-        <div class="grid grid-cols-7 gap-1 text-center font-black text-xs text-slate-400 mb-1"><div class="text-rose-500">일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div class="text-blue-500">토</div></div>
-        <div class="grid grid-cols-7 gap-1 text-center" id="calendarDays"></div>
-      </div>
-      <div class="flex justify-between items-center pt-2 border-t border-slate-100">
-        <div class="text-xs font-bold text-slate-700">선택: <span id="displaySelectedDate" class="text-blue-600 font-mono font-black">2026-10-26</span><span id="displaySelectedDuty" class="ml-1"></span></div>
-        <div class="flex gap-1.5">
-          <button type="button" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg" onclick="closeCalendarDialog()">취소</button>
-          <button type="button" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg flex items-center gap-1" id="btnSubmitAutoArrange" onclick="executeAutoArrangeFromCalendar()"><i class="fa-solid fa-bolt"></i> 자동배치 실행</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div id="issue-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
-    <div class="bg-white border border-slate-300 rounded-xl max-w-sm w-full p-4 space-y-3.5 shadow-2xl">
-      <div class="flex items-center justify-between border-b border-slate-200 pb-2">
-        <h3 class="font-black text-slate-900 text-sm flex items-center gap-1.5"><i class="fa-solid fa-triangle-exclamation text-rose-600"></i><span id="issue-modal-station-name" class="text-rose-700">역명</span> 상태/불량 선택</h3>
-        <button onclick="closeIssueModal(true)" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-      <div class="space-y-3 text-xs">
-        <div>
-          <label class="block font-bold text-slate-700 mb-1.5">유형 선택</label>
-          <div class="grid grid-cols-4 gap-1.5" id="issue-type-buttons">
-            <button type="button" onclick="selectIssueType('PSD')" class="p-2 border rounded font-black text-slate-800 hover:bg-rose-50 hover:border-rose-300 transition text-center text-[11px]">PSD 장애</button>
-            <button type="button" onclick="selectIssueType('통신불량')" class="p-2 border rounded font-black text-slate-800 hover:bg-rose-50 hover:border-rose-300 transition text-center text-[11px]">통신 불량</button>
-            <button type="button" onclick="selectIssueType('순환승차')" class="p-2 border rounded font-black text-orange-700 bg-orange-50/60 hover:bg-orange-100 hover:border-orange-400 transition text-center text-[11px]">순환승차</button>
-            <button type="button" onclick="selectIssueType('기타')" class="p-2 border rounded font-black text-slate-800 hover:bg-rose-50 hover:border-rose-300 transition text-center text-[11px]">기타</button>
-          </div>
-        </div>
-        <div id="psd-sub-options" class="hidden p-2.5 bg-rose-50/80 rounded-lg border border-rose-200 space-y-2.5">
-          <div>
-            <label class="block font-black text-rose-950 mb-1">선로 구분</label>
-            <div class="grid grid-cols-2 gap-1.5">
-              <button type="button" id="btn-line-up" onclick="selectPsdLine('상선')" class="py-1.5 border rounded font-black text-xs bg-white text-slate-800 hover:bg-rose-100">상선</button>
-              <button type="button" id="btn-line-down" onclick="selectPsdLine('하선')" class="py-1.5 border rounded font-black text-xs bg-white text-slate-800 hover:bg-rose-100">하선</button>
-            </div>
-          </div>
-          <div>
-            <div class="flex items-center justify-between mb-1">
-              <label class="font-black text-rose-950">도어 선택 (복수 선택 가능)</label>
-              <button type="button" id="btn-door-all" onclick="togglePsdDoorAll()" class="px-2 py-0.5 border rounded font-bold text-[11px] bg-white text-slate-700 hover:bg-rose-200">전체 PSD</button>
-            </div>
-            <div class="grid grid-cols-4 gap-1.5">
-              <button type="button" id="btn-door-1" onclick="togglePsdDoor('1번')" class="py-1.5 border rounded font-black bg-white hover:bg-rose-100">1번</button>
-              <button type="button" id="btn-door-2" onclick="togglePsdDoor('2번')" class="py-1.5 border rounded font-black bg-white hover:bg-rose-100">2번</button>
-              <button type="button" id="btn-door-3" onclick="togglePsdDoor('3번')" class="py-1.5 border rounded font-black bg-white hover:bg-rose-100">3번</button>
-              <button type="button" id="btn-door-4" onclick="togglePsdDoor('4번')" class="py-1.5 border rounded font-black bg-white hover:bg-rose-100">4번</button>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="flex justify-end gap-1.5 pt-2 border-t border-slate-200">
-        <button onclick="closeIssueModal(true)" class="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded">취소</button>
-        <button id="btn-confirm-issue-detail" onclick="confirmIssueWithDetail()" class="px-3 py-1 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded hidden">확정 등록</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="train-issue-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
-    <div class="bg-white border border-slate-300 rounded-xl max-w-sm w-full p-4 space-y-3.5 shadow-2xl">
-      <div class="flex items-center justify-between border-b border-slate-200 pb-2">
-        <h3 class="font-black text-slate-900 text-sm flex items-center gap-1.5"><i class="fa-solid fa-triangle-exclamation text-rose-600"></i><span id="train-issue-modal-title" class="text-rose-700">0편성</span> 열차 불량 선택</h3>
-        <button onclick="closeTrainIssueModal(true)" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-      <div class="space-y-3 text-xs">
-        <div>
-          <label class="block font-bold text-slate-700 mb-1.5">불량 유형 선택</label>
-          <div class="grid grid-cols-3 gap-1.5" id="train-issue-type-buttons">
-            <button type="button" onclick="selectTrainIssueType('통신 불량')" class="p-2 border rounded font-black text-slate-800 hover:bg-rose-50 hover:border-rose-300 transition text-center">통신 불량</button>
-            <button type="button" onclick="selectTrainIssueType('출입문 불량')" class="p-2 border rounded font-black text-slate-800 hover:bg-rose-50 hover:border-rose-300 transition text-center">출입문 불량</button>
-            <button type="button" onclick="selectTrainIssueType('기타')" class="p-2 border rounded font-black text-slate-800 hover:bg-rose-50 hover:border-rose-300 transition text-center">기타</button>
-          </div>
-        </div>
-        <div id="train-door-sub-options" class="hidden p-2.5 bg-rose-50/80 rounded-lg border border-rose-200 space-y-2.5">
-          <div class="flex items-center justify-between mb-1">
-            <label class="font-black text-rose-950">출입문 번호 (복수 선택 가능)</label>
-            <button type="button" id="btn-train-door-all" onclick="toggleTrainDoorAll()" class="px-2 py-0.5 border rounded font-bold text-[11px] bg-white text-slate-700 hover:bg-rose-200">전체 출입문</button>
-          </div>
-          <div class="grid grid-cols-4 gap-1.5">
-            <button type="button" id="btn-tdoor-1" onclick="toggleTrainDoor('1번')" class="py-1.5 border rounded font-black bg-white hover:bg-rose-100">1번</button>
-            <button type="button" id="btn-tdoor-2" onclick="toggleTrainDoor('2번')" class="py-1.5 border rounded font-black bg-white hover:bg-rose-100">2번</button>
-            <button type="button" id="btn-tdoor-3" onclick="toggleTrainDoor('3번')" class="py-1.5 border rounded font-black bg-white hover:bg-rose-100">3번</button>
-            <button type="button" id="btn-tdoor-4" onclick="toggleTrainDoor('4번')" class="py-1.5 border rounded font-black bg-white hover:bg-rose-100">4번</button>
-            <button type="button" id="btn-tdoor-5" onclick="toggleTrainDoor('5번')" class="py-1.5 border rounded font-black bg-white hover:bg-rose-100">5번</button>
-            <button type="button" id="btn-tdoor-6" onclick="toggleTrainDoor('6번')" class="py-1.5 border rounded font-black bg-white hover:bg-rose-100">6번</button>
-            <button type="button" id="btn-tdoor-7" onclick="toggleTrainDoor('7번')" class="py-1.5 border rounded font-black bg-white hover:bg-rose-100">7번</button>
-            <button type="button" id="btn-tdoor-8" onclick="toggleTrainDoor('8번')" class="py-1.5 border rounded font-black bg-white hover:bg-rose-100">8번</button>
-          </div>
-        </div>
-      </div>
-      <div class="flex justify-end gap-1.5 pt-2 border-t border-slate-200">
-        <button onclick="closeTrainIssueModal(true)" class="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded">취소</button>
-        <button id="btn-confirm-train-issue-detail" onclick="confirmTrainIssueWithDetail()" class="px-3 py-1 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded hidden">확정 등록</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="add-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
-    <div class="bg-white border border-slate-300 rounded-xl max-w-sm w-full p-4 space-y-3 shadow-2xl">
-      <div class="flex items-center justify-between border-b border-slate-200 pb-2">
-        <h3 class="font-black text-slate-900 text-sm flex items-center gap-1.5"><i class="fa-solid fa-user-plus text-sky-600"></i> 근무자 등록 (<span id="modal-team-title">1팀</span>)</h3>
-        <button onclick="closeAddModal()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-      <div class="space-y-2.5 text-xs">
-        <div><label class="block font-bold text-slate-700 mb-1">성명</label><input type="text" id="input-name" placeholder="예: 홍길동" class="w-full border border-slate-300 rounded px-2.5 py-1.5 font-bold focus:outline-none focus:border-sky-500"></div>
-        <div><label class="block font-bold text-slate-700 mb-1">연락처</label><input type="text" id="input-phone" placeholder="예: 010-0000-0000" class="w-full border border-slate-300 rounded px-2.5 py-1.5 font-mono focus:outline-none focus:border-sky-500"></div>
-        <div><label class="block font-bold text-slate-700 mb-1">초기 배치</label><select id="input-location" class="w-full border border-slate-300 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-sky-500"></select></div>
-        <div class="pt-1 border-t border-slate-100">
-          <label class="flex items-center gap-2 cursor-pointer font-bold text-slate-800 bg-amber-50/70 p-2 rounded border border-amber-200">
-            <input type="checkbox" id="input-is-newbie" class="w-4 h-4 accent-amber-500 rounded cursor-pointer">
-            <span class="flex items-center gap-1">신입 사원 <span class="text-sm">😊</span> <span class="text-[10px] text-amber-700 font-normal">(체크 시 네임택에 스마일 표시)</span></span>
-          </label>
-        </div>
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">직무 및 팀 구분</label>
-          <div class="grid grid-cols-2 gap-1.5">
-            <label class="flex items-center justify-between p-1.5 rounded bg-[#a7f3d0] border border-[#34d399] font-bold text-[#065f46] cursor-pointer"><span class="flex items-center gap-1.5"><input type="radio" name="color-choice" value="team1" checked class="accent-emerald-600"> 1팀</span><span class="w-2.5 h-2.5 rounded-full bg-[#10b981]"></span></label>
-            <label class="flex items-center justify-between p-1.5 rounded bg-[#fed7aa] border border-[#fb923c] font-bold text-[#9a3412] cursor-pointer"><span class="flex items-center gap-1.5"><input type="radio" name="color-choice" value="team2" class="accent-orange-600"> 2팀</span><span class="w-2.5 h-2.5 rounded-full bg-[#f97316]"></span></label>
-            <label class="flex items-center justify-between p-1.5 rounded bg-[#d9f99d] border border-[#84cc16] font-bold text-[#3f6212] cursor-pointer"><span class="flex items-center gap-1.5"><input type="radio" name="color-choice" value="team3" class="accent-lime-600"> 3팀</span><span class="w-2.5 h-2.5 rounded-full bg-[#84cc16]"></span></label>
-            <label class="flex items-center justify-between p-1.5 rounded bg-[#bfdbfe] border border-[#60a5fa] font-bold text-[#1e40af] cursor-pointer"><span class="flex items-center gap-1.5"><input type="radio" name="color-choice" value="team4" class="accent-blue-600"> 4팀</span><span class="w-2.5 h-2.5 rounded-full bg-[#3b82f6]"></span></label>
-            <label class="flex items-center justify-between p-1.5 rounded bg-[#f5d0fe] border border-[#c084fc] font-bold text-[#581c87] cursor-pointer"><span class="flex items-center gap-1.5"><input type="radio" name="color-choice" value="purple" class="accent-purple-700"> 일근자</span><span class="w-2.5 h-2.5 rounded-full bg-[#a855f7]"></span></label>
-            <label class="flex items-center justify-between p-1.5 rounded bg-[#fef08a] border border-[#facc15] font-bold text-[#854d0e] cursor-pointer"><span class="flex items-center gap-1.5"><input type="radio" name="color-choice" value="safe_guard" class="accent-yellow-500"> 고객안전원</span><span class="w-2.5 h-2.5 rounded-full bg-[#eab308]"></span></label>
-          </div>
-        </div>
-      </div>
-      <div class="flex justify-end gap-1.5 pt-2 border-t border-slate-200">
-        <button onclick="closeAddModal()" class="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded">취소</button>
-        <button onclick="confirmAddStaff()" class="px-3 py-1 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs rounded">등록 완료</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="edit-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
-    <div class="bg-white border border-slate-300 rounded-xl max-w-sm w-full p-4 space-y-3 shadow-2xl">
-      <div class="flex items-center justify-between border-b border-slate-200 pb-2">
-        <h3 class="font-black text-slate-900 text-sm flex items-center gap-1.5"><i class="fa-solid fa-user-pen text-amber-600"></i> 근무자 정보 수정</h3>
-        <button onclick="closeEditModal()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-      <div class="space-y-2.5 text-xs">
-        <div><label class="block font-bold text-slate-700 mb-1">성명</label><input type="text" id="edit-name" class="w-full border border-slate-300 rounded px-2.5 py-1.5 font-bold focus:outline-none focus:border-amber-500"></div>
-        <div><label class="block font-bold text-slate-700 mb-1">연락처</label><input type="text" id="edit-phone" class="w-full border border-slate-300 rounded px-2.5 py-1.5 font-mono focus:outline-none focus:border-amber-500"></div>
-        <div><label class="block font-bold text-slate-700 mb-1">배치 위치</label><select id="edit-location" class="w-full border border-slate-300 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-amber-500"></select></div>
-        <div class="pt-1 border-t border-slate-100">
-          <label class="flex items-center gap-2 cursor-pointer font-bold text-slate-800 bg-amber-50/70 p-2 rounded border border-amber-200">
-            <input type="checkbox" id="edit-is-newbie" class="w-4 h-4 accent-amber-500 rounded cursor-pointer">
-            <span class="flex items-center gap-1">신입 사원 <span class="text-sm">😊</span> <span class="text-[10px] text-amber-700 font-normal">(체크 시 네임택에 스마일 표시)</span></span>
-          </label>
-        </div>
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">직무 및 팀 구분</label>
-          <div class="grid grid-cols-2 gap-1.5">
-            <label class="flex items-center justify-between p-1.5 rounded bg-[#a7f3d0] border border-[#34d399] font-bold text-[#065f46] cursor-pointer"><span class="flex items-center gap-1.5"><input type="radio" name="edit-color-choice" value="team1" class="accent-emerald-600"> 1팀</span><span class="w-2.5 h-2.5 rounded-full bg-[#10b981]"></span></label>
-            <label class="flex items-center justify-between p-1.5 rounded bg-[#fed7aa] border border-[#fb923c] font-bold text-[#9a3412] cursor-pointer"><span class="flex items-center gap-1.5"><input type="radio" name="edit-color-choice" value="team2" class="accent-orange-600"> 2팀</span><span class="w-2.5 h-2.5 rounded-full bg-[#f97316]"></span></label>
-            <label class="flex items-center justify-between p-1.5 rounded bg-[#d9f99d] border border-[#84cc16] font-bold text-[#3f6212] cursor-pointer"><span class="flex items-center gap-1.5"><input type="radio" name="edit-color-choice" value="team3" class="accent-lime-600"> 3팀</span><span class="w-2.5 h-2.5 rounded-full bg-[#84cc16]"></span></label>
-            <label class="flex items-center justify-between p-1.5 rounded bg-[#bfdbfe] border border-[#60a5fa] font-bold text-[#1e40af] cursor-pointer"><span class="flex items-center gap-1.5"><input type="radio" name="edit-color-choice" value="team4" class="accent-blue-600"> 4팀</span><span class="w-2.5 h-2.5 rounded-full bg-[#3b82f6]"></span></label>
-            <label class="flex items-center justify-between p-1.5 rounded bg-[#f5d0fe] border border-[#c084fc] font-bold text-[#581c87] cursor-pointer"><span class="flex items-center gap-1.5"><input type="radio" name="edit-color-choice" value="purple" class="accent-purple-700"> 일근자</span><span class="w-2.5 h-2.5 rounded-full bg-[#a855f7]"></span></label>
-            <label class="flex items-center justify-between p-1.5 rounded bg-[#fef08a] border border-[#facc15] font-bold text-[#854d0e] cursor-pointer"><span class="flex items-center gap-1.5"><input type="radio" name="edit-color-choice" value="safe_guard" class="accent-yellow-500"> 고객안전원</span><span class="w-2.5 h-2.5 rounded-full bg-[#eab308]"></span></label>
-          </div>
-        </div>
-      </div>
-      <div class="flex justify-end gap-1.5 pt-2 border-t border-slate-200">
-        <button onclick="closeEditModal()" class="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded">취소</button>
-        <button onclick="confirmEditStaff()" class="px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded">수정 완료</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="mobile-action-bar" class="md:hidden fixed bottom-4 left-1/2 -translate-x-1/2 bg-slate-900/90 text-white backdrop-blur-md px-3 py-2 rounded-2xl shadow-2xl flex items-center gap-2 z-50 border border-slate-700 transition-all duration-200 opacity-0 pointer-events-none translate-y-6">
-    <span id="mobile-selected-info" class="text-xs font-black text-amber-400 pl-1 shrink-0 whitespace-nowrap">1명 선택</span>
-    <div id="mobile-divider" class="h-4 w-px bg-slate-700 mx-0.5 shrink-0"></div>
-    <button onclick="copySelectedStaffsToClipboard()" class="px-2.5 py-1.5 bg-blue-600 active:bg-blue-700 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-xs shrink-0 whitespace-nowrap"><i class="fa-solid fa-copy text-[11px]"></i> 복사</button>
-    <button id="mobile-btn-paste" onclick="pasteStaffsFromClipboard()" class="hidden px-2.5 py-1.5 bg-emerald-600 active:bg-emerald-700 text-white font-bold text-xs rounded-xl items-center gap-1.5 shadow-xs shrink-0 whitespace-nowrap"><i class="fa-solid fa-paste text-[11px]"></i> 붙여넣기</button>
-    <button id="mobile-btn-edit" onclick="handleMobileEdit()" class="px-2.5 py-1.5 bg-amber-600 active:bg-amber-700 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-xs shrink-0 whitespace-nowrap"><i class="fa-solid fa-pen text-[11px]"></i> 수정</button>
-    <button onclick="handleMobileDelete()" class="px-2.5 py-1.5 bg-rose-600 active:bg-rose-700 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-xs shrink-0 whitespace-nowrap"><i class="fa-solid fa-trash text-[11px]"></i> 삭제</button>
-    <button onclick="clearSelection()" class="p-1.5 text-slate-400 hover:text-white active:text-white rounded-lg shrink-0 ml-0.5"><i class="fa-solid fa-xmark text-sm"></i></button>
-  </div>
-
-  <script>
+<script>
     const GAS_AUTH_URL = "https://script.google.com/macros/s/AKfycbxc49MbcjtuiID2yqM0cIny4IYw-27zLxRQNvS0zFumLQYJqOSY3vGlo30KK2dL0u6J/exec";
     const GAS_DUTY_URL = "https://script.google.com/macros/s/AKfycbz9DsugBS_GpCJ7gVQU4pLwweK-scbvl9gaLZ871PBuifKpMmuJ6pu8fHr6oFVsZKH2BQ/exec";
 
@@ -532,6 +117,7 @@
     let sharedAwayList = [];
     let sharedStationIssues = []; 
     let sharedNoticeMemo = '';
+    let sharedDepotMemo = '';
     let sharedDepotPositions = {};
     let isSavingToCloud = false;
 
@@ -982,11 +568,13 @@
       localStorage.setItem('bgl_away_list', JSON.stringify(sharedAwayList));
       localStorage.setItem('bgl_station_issues', JSON.stringify(sharedStationIssues));
       localStorage.setItem('bgl_notice_memo', sharedNoticeMemo);
+      localStorage.setItem('bgl_depot_memo', sharedDepotMemo);
 
       rootDbRef.child('shared_facilities').set({
         awayList: sharedAwayList || [],
         stationIssues: sharedStationIssues || [],
-        noticeMemo: sharedNoticeMemo || ''
+        noticeMemo: sharedNoticeMemo || '',
+        depotMemo: sharedDepotMemo || ''
       });
     }
 
@@ -1050,14 +638,17 @@
           sharedAwayList = Array.isArray(cloudData.awayList) ? cloudData.awayList : [];
           sharedStationIssues = Array.isArray(cloudData.stationIssues) ? cloudData.stationIssues : [];
           sharedNoticeMemo = typeof cloudData.noticeMemo === 'string' ? cloudData.noticeMemo : '';
+          sharedDepotMemo = typeof cloudData.depotMemo === 'string' ? cloudData.depotMemo : '';
 
           localStorage.setItem('bgl_away_list', JSON.stringify(sharedAwayList));
           localStorage.setItem('bgl_station_issues', JSON.stringify(sharedStationIssues));
           localStorage.setItem('bgl_notice_memo', sharedNoticeMemo);
+          localStorage.setItem('bgl_depot_memo', sharedDepotMemo);
 
           renderStaffAndStations();
           renderStatistics();
           renderNoticeMemoList();
+          renderDepotMemoList();
           resyncStationOverlayAnimations();
         } else {
           syncFacilityStatusToCloud();
@@ -1214,6 +805,124 @@
         showToast("특이사항 전체 기록이 삭제되었습니다.");
       }
     }
+
+    // =============================================================
+    // ★ 차량기지 전용 특이사항 (1~4팀 특이사항과 완전 분리된 독립 데이터)
+    // =============================================================
+    function renderDepotMemoList() {
+      const container = document.getElementById('depot-memo-list');
+      if (!container) return;
+      const lines = (sharedDepotMemo || '').split('\n').filter(l => l.trim().length > 0);
+      if (lines.length === 0) {
+        container.innerHTML = `<span class="text-[11px] text-slate-400 italic text-center block py-2">등록된 특이사항이 없습니다.</span>`;
+        return;
+      }
+      container.innerHTML = lines.map((line, idx) => `
+        <div ondblclick="editDepotMemoLine(${idx})" title="더블클릭 또는 연필 아이콘으로 수정"
+             class="flex items-center justify-between gap-1 px-2 py-1 bg-amber-50/70 hover:bg-amber-100/70 border border-amber-200 rounded text-[11px] font-semibold text-slate-800 leading-tight cursor-pointer transition">
+          <span class="break-all flex-1">${escapeHtml(line)}</span>
+          <div class="flex items-center gap-0.5 shrink-0">
+            <button onclick="event.stopPropagation(); editDepotMemoLine(${idx})" class="text-slate-400 hover:text-amber-700 font-bold px-1 transition" title="이 항목 수정">
+              <i class="fa-solid fa-pen text-[10px]"></i>
+            </button>
+            <button onclick="event.stopPropagation(); deleteDepotMemoLine(${idx})" class="text-slate-400 hover:text-rose-600 font-bold px-1 transition" title="이 항목 삭제">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+      container.scrollTop = 0;
+    }
+
+    function addDepotMemoDirect() {
+      const input = document.getElementById('depot-memo-direct-input');
+      if (!input) return;
+      const val = input.value.trim();
+      if (!val) return;
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const lineWithTime = `[${timeStr}] ${val}`;
+      sharedDepotMemo = (sharedDepotMemo && sharedDepotMemo.trim().length > 0) ? (lineWithTime + '\n' + sharedDepotMemo.trim()) : lineWithTime;
+      input.value = '';
+      syncFacilityStatusToCloud();
+      renderDepotMemoList();
+      showToast('기지 특이사항 항목이 추가되었습니다.');
+    }
+
+    function editDepotMemoLine(idx) {
+      const lines = (sharedDepotMemo || '').split('\n').filter(l => l.trim().length > 0);
+      if (idx < 0 || idx >= lines.length) return;
+
+      const currentText = lines[idx];
+      const modal = document.createElement('div');
+      modal.className = 'fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4';
+      modal.innerHTML = `
+        <div class="bg-white border border-slate-300 rounded-xl max-w-sm w-full p-4 space-y-3 shadow-2xl">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+            <h3 class="font-black text-slate-900 text-sm flex items-center gap-1.5">
+              <i class="fa-solid fa-pen-to-square text-amber-600"></i> 기지 특이사항 수정
+            </h3>
+            <button id="depot-memo-edit-close" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <div>
+            <input type="text" id="depot-memo-edit-input" class="w-full border-2 border-amber-400 rounded-lg px-2.5 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:border-amber-600">
+          </div>
+          <div class="flex justify-end gap-1.5 pt-1">
+            <button id="depot-memo-edit-cancel" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg">취소</button>
+            <button id="depot-memo-edit-save" class="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-900 text-xs font-black rounded-lg">수정 완료</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+
+      const editInput = modal.querySelector('#depot-memo-edit-input');
+      editInput.value = currentText;
+      setTimeout(() => { editInput.focus(); editInput.select(); }, 50);
+
+      const saveEdit = () => {
+        const updatedText = editInput.value.trim();
+        if (!updatedText) {
+          alert('내용을 입력해 주세요. 삭제하려면 X 버튼을 누르세요.');
+          editInput.focus();
+          return;
+        }
+        lines[idx] = updatedText;
+        sharedDepotMemo = lines.join('\n');
+        syncFacilityStatusToCloud();
+        renderDepotMemoList();
+        showToast('기지 특이사항 내용이 수정되었습니다.');
+        modal.remove();
+      };
+
+      modal.querySelector('#depot-memo-edit-save').onclick = saveEdit;
+      modal.querySelector('#depot-memo-edit-cancel').onclick = () => modal.remove();
+      modal.querySelector('#depot-memo-edit-close').onclick = () => modal.remove();
+      editInput.onkeydown = (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); saveEdit(); }
+        if (e.key === 'Escape') { e.preventDefault(); modal.remove(); }
+      };
+    }
+
+    function deleteDepotMemoLine(idx) {
+      const lines = (sharedDepotMemo || '').split('\n').filter(l => l.trim().length > 0);
+      if (idx >= 0 && idx < lines.length) {
+        lines.splice(idx, 1);
+        sharedDepotMemo = lines.join('\n');
+        syncFacilityStatusToCloud();
+        renderDepotMemoList();
+        showToast('해당 기지 특이사항 항목이 삭제되었습니다.');
+      }
+    }
+
+    function clearDepotMemo() {
+      if (confirm("기지 특이사항 전체 내용을 모두 삭제하시겠습니까?")) {
+        sharedDepotMemo = '';
+        syncFacilityStatusToCloud();
+        renderDepotMemoList();
+        showToast("기지 특이사항 전체 기록이 삭제되었습니다.");
+      }
+    }
+    // =============================================================
 
     function resetCurrentTeamOnly() {
       if (currentTeamKey === 'depot') {
@@ -2784,7 +2493,7 @@
     });
 
     // =============================================================
-    // ★ 차량기지(DEPOT) 정밀 배선도 (1680 x 780) & 본선 실시간 연동
+    // ★ 차량기지(DEPOT) 정밀 배선도 (1760 x 840) & 본선 실시간 연동
     // =============================================================
     let selectedDepotTrainNum = null;
     let draggedDepotTrainNum = null;
@@ -2943,7 +2652,7 @@
       `;
     }
 
-    // SVG viewBox(1680 x 780) 기준 픽셀 좌표(x, y)에 정확히 얹는 헬퍼
+    // SVG viewBox(1760 x 840) 기준 픽셀 좌표(x, y)에 정확히 얹는 헬퍼
     function renderTrackNodePx(x, y, slotKey, displayLabel, extraClass = '') {
       return `
         <div class="depot-node" style="left:${x}px; top:${y}px;">
@@ -2968,10 +2677,8 @@
           <div class="flex-1 overflow-auto custom-scroll">
             <div class="depot-diagram-canvas" style="width: 1760px; height: 840px;">
 
-             <!-- 1. 배선도 SVG 레이어 -->
+              <!-- 1. 배선도 SVG 레이어 -->
               <svg class="depot-svg-layer" viewBox="0 0 1760 840">
-             <!-- ================= [0. WCU 구역별 배경 면(Zone Shading) - 전체 통합 완성본] ================= -->
-                <!-- ================= [0. WCU 구역별 배경 면(Zone Shading) - 전체 통합 완성본] ================= -->
                 <!-- ================= [0. WCU 구역별 배경 면(Zone Shading) - 전체 통합 완성본] ================= -->
                 <g opacity="0.45">
                   <!-- WCU 15 (상단 y=22까지 확장해 WCU15|14 라벨 포함 + 세척고 + DPS49 보라선 + DPS46 y=525까지) -->
@@ -3029,7 +2736,6 @@
                 <!-- ================= [1. 상단 빨간색 사다리꼴 (간격 42px 확대: y=72 ~ 240)] ================= -->
                 <polyline points="35,258 60,240 1105,240 1160,318" fill="none" stroke="#dc2626" stroke-width="3.2" />
                 <polyline points="224,198 336,72 909,72 1021,198" fill="none" stroke="#dc2626" stroke-width="3" />
-                <!-- 4번째 줄(y=198) 양옆 20px 돌출 후 상단 빗변과 동일한 기울기(dx=37, dy=42)로 하강 -->
                 <line x1="167" y1="240" x2="204" y2="198" stroke="#dc2626" stroke-width="3" />
                 <line x1="1041" y1="198" x2="1078" y2="240" stroke="#dc2626" stroke-width="3" />
                 <line x1="299" y1="114" x2="946" y2="114" stroke="#dc2626" stroke-width="2.5" />
@@ -3038,62 +2744,44 @@
 
                 <!-- ================= [2. 중앙 빨간 본선(y=318) · 세척고 · 도착검수고 1·2] ================= -->
                 <line x1="140" y1="240" x2="205" y2="318" stroke="#dc2626" stroke-width="2.8" />
-                
-                <!-- 세척고 구역 (아래 빨간 선로 y=318 중앙 배치) -->
                 <rect x="365" y="295" width="145" height="46" fill="none" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4,3" rx="3" />
-
-                <!-- 중앙 하부 빨간 본선 직선 (y=318) -->
                 <line x1="205" y1="318" x2="1265" y2="318" stroke="#dc2626" stroke-width="3.2" />
-                
-                <!-- 도착검수고 1 단일 루프 분기선 (y=272) -->
                 <polyline points="720,318 760,272 980,272 1020,318" fill="none" stroke="#dc2626" stroke-width="2.5" />
 
                 <!-- ================= [3. 우측 Main Line (PS 11 / PS 10) & 주황색 수직선] ================= -->
                 <line x1="1265" y1="318" x2="1645" y2="318" stroke="#0284c7" stroke-width="3.5" />
                 <line x1="1285" y1="382" x2="1645" y2="382" stroke="#0284c7" stroke-width="3.5" />
                 <line x1="1315" y1="318" x2="1375" y2="382" stroke="#0284c7" stroke-width="2.5" />
-                <!-- 우측 주황색 수직선 -> 하단 유치선(7번째 노란 선로 y=744)과 연결 -->
                 <polyline points="1285,382 1265,402 1265,724 1245,744 969,744" fill="none" stroke="#f59e0b" stroke-width="3" />
 
                 <!-- ================= [4. 좌측 외곽선 & 중앙 보라색 선로 / 우측 특수선] ================= -->
-                <!-- 좌측 외곽 수직선: 빨간색으로 내려오다 꺾인 지점부터 노란색으로 전환되어 DPS40 왼쪽(y=744)과 연결 -->
                 <line x1="35" y1="258" x2="35" y2="724" stroke="#dc2626" stroke-width="3" />
                 <polyline points="35,724 55,744 225,744" fill="none" stroke="#f59e0b" stroke-width="3" />
 
-                <!-- 최하단 보라색 가로선(y=792) + 좌우 연결 사선 (위 절반 파랑 / 아래 절반 보라) -->
                 <line x1="65" y1="792" x2="1220" y2="792" fill="none" stroke="#a855f7" stroke-width="3" />
-                <!-- 좌측: DPS40 왼쪽(300,744)에서 최하단 보라색 선로(352,792)로 내려오는 연결선 -->
                 <line x1="300" y1="744" x2="326" y2="768" stroke="#3b82f6" stroke-width="2.6" />
                 <line x1="326" y1="768" x2="352" y2="792" stroke="#a855f7" stroke-width="2.6" />
-                <!-- 우측: DPS35 우측(915,744)에서 최하단 보라색 선로(885,792)로 내려오는 연결선 -->
                 <line x1="915" y1="744" x2="900" y2="768" stroke="#3b82f6" stroke-width="2.6" />
                 <line x1="900" y1="768" x2="885" y2="792" stroke="#a855f7" stroke-width="2.6" />
 
-                <!-- 보라색 상부 수평선(y=362): DPS51, DPS50 ~ DPS49 지나 우측 분기점까지 -->
                 <line x1="48" y1="362" x2="825" y2="362" stroke="#a855f7" stroke-width="2.8" />
-                <!-- 빨간 본선(y=318) <-> 보라 수평선(y=362) X자 교차 분기 (교차점 235,340 기준 상단 빨강 / 하단 보라) -->
                 <line x1="215" y1="318" x2="235" y2="340" stroke="#dc2626" stroke-width="2.5" />
                 <line x1="255" y1="318" x2="235" y2="340" stroke="#dc2626" stroke-width="2.5" />
                 <line x1="235" y1="340" x2="215" y2="362" stroke="#a855f7" stroke-width="2.5" />
                 <line x1="235" y1="340" x2="255" y2="362" stroke="#a855f7" stroke-width="2.5" />
 
-                <!-- 보라색 우측 분기: 노란색 사선 기울기(dx/dy = 194/288 ≈ 0.674) 통일 -->
                 <line x1="825" y1="362" x2="1019" y2="650" stroke="#a855f7" stroke-width="2.8" />
-                <!-- 청소선 위(y=392)에서 빠져 3선(청소선·일상1·일상2)으로 분기 -->
                 <line x1="845" y1="392" x2="939" y2="392" stroke="#a855f7" stroke-width="2.5" />
                 <line x1="939" y1="392" x2="1015" y2="504" stroke="#a855f7" stroke-width="2.5" />
 
-                <!-- 보라색 가로선 구간 (~ x=1032) -->
                 <line x1="948" y1="406" x2="1032" y2="406" stroke="#a855f7" stroke-width="2.2" />
                 <line x1="982" y1="455" x2="1032" y2="455" stroke="#a855f7" stroke-width="2.2" />
                 <line x1="1015" y1="504" x2="1032" y2="504" stroke="#a855f7" stroke-width="2.2" />
-                <!-- 일상2와 월상선 사이 추가 선로 (하늘색 없이 x=1032에서 종료) -->
                 <line x1="942" y1="536" x2="1032" y2="536" stroke="#a855f7" stroke-width="2.2" />
                 <line x1="964" y1="568" x2="1032" y2="568" stroke="#a855f7" stroke-width="2.2" />
                 <line x1="992" y1="610" x2="1032" y2="610" stroke="#a855f7" stroke-width="2.2" />
                 <line x1="1019" y1="650" x2="1032" y2="650" stroke="#a855f7" stroke-width="2.2" />
 
-                <!-- 하늘색 전환 구간 (x=1032 ~ 1215, 일상2 y=504 포함) -->
                 <line x1="1032" y1="406" x2="1215" y2="406" stroke="#0ea5e9" stroke-width="2.5" />
                 <line x1="1032" y1="455" x2="1215" y2="455" stroke="#0ea5e9" stroke-width="2.5" />
                 <line x1="1032" y1="504" x2="1215" y2="504" stroke="#0ea5e9" stroke-width="2.5" />
@@ -3101,25 +2789,19 @@
                 <line x1="1032" y1="610" x2="1215" y2="610" stroke="#0ea5e9" stroke-width="2.5" />
                 <line x1="1032" y1="650" x2="1215" y2="650" stroke="#0ea5e9" stroke-width="2.5" />
 
-                <!-- 우측 특수선(청소선~임시2) 하늘색 구역 점선 박스 -->
                 <rect x="1032" y="374" width="193" height="306" fill="none" stroke="#475569" stroke-width="1.5" stroke-dasharray="4,3" rx="3" />
 
-                <!-- 좌측 모터카 A·B 선로: 점선 박스 상하 여백 대칭(중심 y=435) -->
                 <rect x="45" y="390" width="215" height="90" fill="none" stroke="#475569" stroke-width="1.5" stroke-dasharray="4,3" rx="3" />
                 <line x1="55" y1="414" x2="215" y2="414" stroke="#3b82f6" stroke-width="2.5" />
                 <line x1="215" y1="414" x2="242" y2="456" stroke="#3b82f6" stroke-width="2.5" />
                 <line x1="55" y1="456" x2="285" y2="456" stroke="#3b82f6" stroke-width="2.5" />
                 <line x1="285" y1="456" x2="315" y2="456" stroke="#f59e0b" stroke-width="2.5" />
 
-                <!-- ================= [5. 하단 노란색 가로 선로 총 7개 (간격 48px 확대: y=456 ~ 744)] ================= -->
-                <!-- 1번째 노란 선로(y=456): 빈 선로 -->
+                <!-- ================= [5. 하단 노란색 가로 선로 총 7개] ================= -->
                 <line x1="315" y1="456" x2="775" y2="456" stroke="#f59e0b" stroke-width="2.8" />
-                <!-- 1번째 노란 선로(432,456)에서 2번째 노란 선로 위(400,504)로 내려오는 단일 사선 -->
                 <line x1="432" y1="456" x2="400" y2="504" stroke="#f59e0b" stroke-width="2.6" />
-                <!-- 좌측 빗변(367,504부터 아래로 연결) & 우측 외곽 빗변(775,456 -> 969,744) -->
                 <polyline points="205,744 367,504" fill="none" stroke="#f59e0b" stroke-width="3" />
                 <line x1="775" y1="456" x2="969" y2="744" stroke="#f59e0b" stroke-width="3" />
-                <!-- 2~7번째 노란 가로 선로 -->
                 <line x1="367" y1="504" x2="807" y2="504" stroke="#f59e0b" stroke-width="2.5" />
                 <line x1="335" y1="552" x2="840" y2="552" stroke="#f59e0b" stroke-width="2.5" />
                 <line x1="302" y1="600" x2="872" y2="600" stroke="#f59e0b" stroke-width="2.5" />
@@ -3136,7 +2818,7 @@
                 </div>
               </div>
 
-              <!-- [주 박 지] : [본 선] 바로 좌측에 배치 -->
+              <!-- [주 박 지] -->
               <div class="depot-node" style="left:1245px; top:135px;">
                 <div class="border-2 border-rose-400 bg-rose-50/90 rounded-lg p-2.5 text-center shadow-sm">
                   <div class="bg-rose-500 text-white text-sm font-black px-3 py-1 rounded mb-2 tracking-widest">주 박 지</div>
@@ -3149,7 +2831,7 @@
                 </div>
               </div>
 
-              <!-- [본 선] : w-[290px] 고정폭 + 좌측으로 35px 이동하여 우측 잘림 해결 -->
+              <!-- [본 선] -->
               <div class="depot-node" style="left:1520px; top:152px;"
                    onclick="if(selectedDepotTrainNum) moveTrainToMainLine(selectedDepotTrainNum);"
                    ondragover="event.preventDefault(); this.firstElementChild.classList.add('ring-4','ring-emerald-400');"
@@ -3183,7 +2865,7 @@
                 </div>
               </div>
 
-           <!-- WCU 라벨들 -->
+              <!-- WCU 라벨들 -->
               <div class="depot-node depot-wcu-label" style="left:650px; top:34px;">WCU15 &nbsp;|&nbsp; WCU14</div>
               <div class="depot-node depot-wcu-label" style="left:478px; top:272px;">WCU15</div>
               <div class="depot-node depot-wcu-label" style="left:532px; top:272px;">WCU16</div>
@@ -3207,23 +2889,25 @@
                 <div class="px-1 mt-1.5">WCU10</div>
               </div>
 
-             <!-- 기지 선로도 우측 하단 특이사항 카드 (기지 전용 실시간 연동) -->
-              <div class="depot-node bg-white/95 border-2 border-slate-300 rounded-xl shadow-sm p-3.5 flex flex-col"
+              <!-- 기지 선로도 우측 하단 특이사항 카드 (팀별 특이사항과 동일 UI / 기지 전용 독립 데이터) -->
+              <div class="depot-node bg-amber-50/70 border-2 border-amber-400 rounded-md shadow-xs flex flex-col min-h-0"
                    style="left:1395px; top:455px; width:255px; height:380px; transform:none;">
-                <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-200">
-                  <div class="flex items-center gap-1.5">
-                    <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-                    <span class="text-xs font-black text-slate-800 tracking-tight">기지 특이사항</span>
-                  </div>
-                  <span id="depot-memo-status" class="text-[10px] font-semibold text-emerald-600">기지 전용</span>
+                <div class="bg-amber-400 text-slate-900 text-xs font-black py-1 px-2.5 flex items-center justify-between border-b border-amber-500 shrink-0">
+                  <span class="flex items-center gap-1.5"><i class="fa-solid fa-triangle-exclamation text-amber-800"></i> 기지 특이사항</span>
+                  <button onclick="clearDepotMemo()" class="text-[9.5px] bg-amber-600 hover:bg-amber-700 px-1.5 py-0.2 rounded font-bold text-white transition shadow-2xs">전체삭제</button>
                 </div>
-
-                <textarea id="depot-memo"
-                          class="w-full flex-1 resize-none border-0 bg-slate-50/70 rounded-lg p-2.5 text-xs text-slate-700 leading-relaxed focus:outline-none focus:ring-2 focus:ring-amber-400"
-                          placeholder="• 기지 입환 및 유치 특이사항&#10;• 검수고 작업·선로 제한 사항&#10;• 기지 탭 전용 실시간 공유"></textarea>
+                <div id="depot-memo-list" class="custom-scroll flex-1 overflow-y-auto p-1.5 space-y-1 bg-white">
+                  <span class="text-[11px] text-slate-400 italic text-center block py-2">등록된 특이사항이 없습니다.</span>
+                </div>
+                <div class="p-1 border-t border-amber-200 bg-amber-50/60 flex gap-1 shrink-0">
+                  <input type="text" id="depot-memo-direct-input" placeholder="특이사항 입력 후 Enter"
+                         class="flex-1 px-2 py-1 text-xs border border-amber-300 rounded focus:outline-none focus:border-amber-500 font-semibold min-w-0"
+                         onkeydown="if(event.key==='Enter') addDepotMemoDirect()">
+                  <button onclick="addDepotMemoDirect()" class="px-2.5 py-1 bg-amber-500 hover:bg-amber-600 text-slate-900 font-black text-xs rounded transition shrink-0">추가</button>
+                </div>
               </div>
 
-              <!-- 3. [상단 빨간색 사다리꼴 DPS01 ~ DPS16] (y=114, 156, 198, 240 정중앙) -->
+              <!-- 3. [상단 빨간색 사다리꼴 DPS01 ~ DPS16] -->
               ${renderTrackNodePx(490, 114, 'DPS16', 'DPS16')}
               ${renderTrackNodePx(750, 114, 'DPS15', 'DPS15')}
 
@@ -3258,7 +2942,7 @@
               ${renderTrackNodePx(870, 318, '도착검수고2', '도착검수고2', '!w-28 !bg-sky-50 !border-sky-500')}
               ${renderTrackNodePx(1205, 318, 'DPS48', 'DPS48')}
 
-              <!-- 5. [우측 특수선: 청소선 · 일상1·2 · (추가선) · 월상선 · 임시1·2 · DPS45] -->
+              <!-- 5. [우측 특수선: 청소선 · 일상1·2 · 월상선 · 임시1·2 · DPS45] -->
               ${renderTrackNodePx(1120, 406, '청소선', '청소선', '!w-24 !bg-indigo-50 !border-indigo-400')}
               ${renderTrackNodePx(1120, 455, '일상1', '일상1', '!w-24 !bg-emerald-50 !border-emerald-500')}
               ${renderTrackNodePx(1120, 504, '일상2', '일상2', '!w-24 !bg-emerald-50 !border-emerald-500')}
@@ -3267,31 +2951,26 @@
               ${renderTrackNodePx(1120, 650, '임시2', '임시2', '!w-24 !bg-slate-100 !border-slate-500')}
               ${renderTrackNodePx(1120, 744, 'DPS45', 'DPS45', '!w-24 !bg-amber-50 !border-amber-500')}
 
-             <!-- 6. [우측 Main Line (PS 11 · PS 10) & 좌측 외곽선 (DPS46)] -->
+              <!-- 6. [우측 Main Line (PS 11 · PS 10) & 좌측 외곽선 (DPS46)] -->
               ${renderTrackNodePx(1510, 318, 'PS11', 'PS 11', '!w-24 !bg-slate-100 !border-slate-500')}
               ${renderTrackNodePx(1510, 382, 'PS10', 'PS 10', '!w-24 !bg-slate-100 !border-slate-500')}
               ${renderTrackNodePx(35, 525, 'DPS46', 'DPS46', '!min-w-0 !w-[24px] !h-[64px] !p-0 [writing-mode:vertical-rl] !bg-white !border-slate-500')}
 
-              <!-- 7. [하단 노란색 선로 7개 중 2~7번째 선로 중앙에 DPS 배치 (간격 48px 확대)] -->
-              <!-- 2번째 노란 선로 y=504 -->
+              <!-- 7. [하단 노란색 선로] -->
               ${renderTrackNodePx(655, 504, 'DPS19', 'DPS19')}
 
-              <!-- 3번째 노란 선로 y=552 -->
               ${renderTrackNodePx(495, 552, 'DPS21', 'DPS21')}
               ${renderTrackNodePx(655, 552, 'DPS20', 'DPS20')}
 
-              <!-- 4번째 노란 선로 y=600 -->
               ${renderTrackNodePx(450, 600, 'DPS24', 'DPS24')}
               ${renderTrackNodePx(655, 600, 'DPS23', 'DPS23')}
               ${renderTrackNodePx(745, 600, 'DPS22', 'DPS22')}
 
-              <!-- 5번째 노란 선로 y=648 -->
               ${renderTrackNodePx(410, 648, 'DPS28', 'DPS28')}
               ${renderTrackNodePx(520, 648, 'DPS27', 'DPS27')}
               ${renderTrackNodePx(655, 648, 'DPS26', 'DPS26')}
               ${renderTrackNodePx(775, 648, 'DPS25', 'DPS25')}
 
-              <!-- 6번째 노란 선로 y=696 -->
               ${renderTrackNodePx(355, 696, 'DPS34', 'DPS34')}
               ${renderTrackNodePx(445, 696, 'DPS33', 'DPS33')}
               ${renderTrackNodePx(535, 696, 'DPS32', 'DPS32')}
@@ -3299,7 +2978,6 @@
               ${renderTrackNodePx(740, 696, 'DPS30', 'DPS30')}
               ${renderTrackNodePx(825, 696, 'DPS29', 'DPS29')}
 
-              <!-- 7번째 노란 선로 y=744 -->
               ${renderTrackNodePx(355, 744, 'DPS40', 'DPS40')}
               ${renderTrackNodePx(445, 744, 'DPS39', 'DPS39')}
               ${renderTrackNodePx(535, 744, 'DPS38', 'DPS38')}
@@ -3307,7 +2985,7 @@
               ${renderTrackNodePx(740, 744, 'DPS36', 'DPS36')}
               ${renderTrackNodePx(825, 744, 'DPS35', 'DPS35')}
 
-              <!-- 8. [별도의 최하단 보라색 선로 (y=792) 위 박스] -->
+              <!-- 8. [최하단 보라색 선로] -->
               ${renderTrackNodePx(105, 792, 'DPS55', 'DPS55')}
               ${renderTrackNodePx(180, 792, 'DPS44', 'DPS44')}
               ${renderTrackNodePx(1135, 792, 'DPS42', 'DPS42')}
@@ -3337,52 +3015,10 @@
       `;
 
       container.innerHTML = html;
+      renderDepotMemoList();
     }
 
     window.onload = function() {
       checkAuthOnLoad();
     };
-
-   // 기지 전용 특이사항 실시간 DB 연동
-(function initDepotFirebaseMemo() {
-  const memoEl = document.getElementById('depot-memo');
-  const statusEl = document.getElementById('depot-memo-status');
-  if (!memoEl) return;
-
-  if (typeof firebase !== 'undefined' && firebase.database) {
-    const depotMemoRef = firebase.database().ref('bgl_dispatch_board_multi_team_v1/shared_facilities/depotMemo');
-    let isRemoteUpdate = false;
-    let saveTimer;
-
-    // 1. 실시간 불러오기
-    depotMemoRef.on('value', (snapshot) => {
-      const val = snapshot.val() || '';
-      if (memoEl.value !== val && document.activeElement !== memoEl) {
-        isRemoteUpdate = true;
-        memoEl.value = val;
-        isRemoteUpdate = false;
-      }
-    });
-
-    // 2. 입력 시 실시간 저장
-    memoEl.addEventListener('input', () => {
-      if (isRemoteUpdate) return;
-      if (statusEl) {
-        statusEl.textContent = '저장중...';
-        statusEl.className = 'text-[10px] font-bold text-amber-600';
-      }
-      clearTimeout(saveTimer);
-      saveTimer = setTimeout(() => {
-        depotMemoRef.set(memoEl.value).then(() => {
-          if (statusEl) {
-            statusEl.textContent = '연동됨';
-            statusEl.className = 'text-[10px] font-bold text-emerald-600';
-          }
-        });
-      }, 400);
-    });
-  }
-})();
   </script>
-</body>
-</html>
