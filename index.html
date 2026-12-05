@@ -3099,15 +3099,15 @@
                 </div>
               </div>
 
-              <!-- [본 선] : 버튼 너비 확대 (w-14) -->
-              <div class="depot-node" style="left:1555px; top:142px;"
+              <!-- [본 선] : w-[290px] 고정폭 + 내부 버튼 w-full로 겹침 완벽 해결 -->
+              <div class="depot-node" style="left:1555px; top:152px;"
                    onclick="if(selectedDepotTrainNum) moveTrainToMainLine(selectedDepotTrainNum);"
                    ondragover="event.preventDefault(); this.firstElementChild.classList.add('ring-4','ring-emerald-400');"
                    ondragleave="this.firstElementChild.classList.remove('ring-4','ring-emerald-400');"
                    ondrop="event.preventDefault(); this.firstElementChild.classList.remove('ring-4','ring-emerald-400'); const t = event.dataTransfer.getData('text/depot-train') || event.dataTransfer.getData('text/plain') || draggedDepotTrainNum; if(t) moveTrainToMainLine(t);">
-                <div class="border-2 border-sky-700 rounded-lg overflow-hidden bg-white shadow-sm transition">
+                <div class="w-[290px] border-2 border-sky-700 rounded-lg overflow-hidden bg-white shadow-sm transition">
                   <div class="bg-sky-700 text-white text-center font-black text-sm py-1 tracking-widest">본 선 (${activeMainLineSet.size}편성 운행중)</div>
-                  <div class="grid grid-cols-5 gap-2 p-2.5 bg-slate-100">
+                  <div class="grid grid-cols-5 gap-1.5 p-2 bg-slate-100">
                     ${Array.from({ length: 25 }, (_, i) => i + 1).map(n => {
                       const isMainLine = activeMainLineSet.has(n);
                       const inDepot = placedTrainSet.has(n);
@@ -3120,7 +3120,7 @@
                              ondragend="draggedDepotTrainNum = null;"
                              onclick="event.stopPropagation(); if(${isMainLine}) { onDepotTrainPillClick(${n}); } else { moveTrainToMainLine(${n}); }"
                              title="${isMainLine ? '본선 운행중 (드래그/클릭 후 기지대기 또는 선로 칸으로 이동)' : '클릭 시 본선 출고 (1~4팀 연동)'}"
-                             class="w-14 h-7 text-xs font-mono font-black flex items-center justify-center rounded border cursor-pointer transition ${
+                             class="w-full h-7 text-xs font-mono font-black flex items-center justify-center rounded border cursor-pointer transition ${
                           isSel ? 'ring-2 ring-orange-500 scale-105 z-10' : ''
                         } ${
                           isIssue ? 'bg-rose-600 text-white border-rose-800'
