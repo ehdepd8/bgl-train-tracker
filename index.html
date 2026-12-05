@@ -3417,21 +3417,21 @@
             </div>
           </div>
 
-         <!-- [우측 열차 대기함 (기지 대기)] -->
-          <div class="w-[98px] h-[838px] self-start bg-slate-50 border-2 border-slate-300 rounded-xl p-1.5 flex flex-col shrink-0 cursor-pointer transition shadow-2xs"
+         <!-- [우측 열차 대기함 (미배치)] -->
+          <div class="w-[80px] h-[838px] self-start bg-slate-50 border-2 border-slate-300 rounded-xl p-1 flex flex-col shrink-0 cursor-pointer transition shadow-2xs"
                onclick="if(selectedDepotTrainNum) removeTrainFromDepotSlot(selectedDepotTrainNum);"
                ondragover="event.preventDefault(); this.classList.add('bg-sky-50', 'border-sky-400');"
                ondragleave="this.classList.remove('bg-sky-50', 'border-sky-400');"
                ondrop="event.preventDefault(); this.classList.remove('bg-sky-50', 'border-sky-400'); const t = event.dataTransfer.getData('text/depot-train') || event.dataTransfer.getData('text/plain') || draggedDepotTrainNum; if(t) removeTrainFromDepotSlot(t);">
             <div class="text-center font-black text-xs text-slate-800 border-b border-slate-300 pb-1.5 mb-2 shrink-0">
-              기지 대기 <span class="text-blue-600">(${unplacedTrains.length})</span>
+              미배치 <span class="text-blue-600">(${unplacedTrains.length})</span>
             </div>
             <div class="flex-1 overflow-y-auto custom-scroll flex flex-col gap-1.5 items-center py-0.5">
               ${unplacedTrains.map(num => buildTrainPillHtml(num)).join('')}
               ${unplacedTrains.length === 0 ? `<span class="text-[10px] text-slate-400 text-center mt-4">미배치<br>열차 없음</span>` : ''}
             </div>
-            <button onclick="event.stopPropagation(); resetDepotAllToMainLine();" class="mt-2 py-1.5 bg-slate-200 hover:bg-rose-100 text-slate-700 hover:text-rose-700 rounded text-[11px] font-black transition shrink-0">
-              <i class="fa-solid fa-rotate-left"></i> 선로 비우기
+            <button onclick="event.stopPropagation(); resetDepotAllToMainLine();" class="mt-2 py-1.5 bg-slate-200 hover:bg-rose-100 text-slate-700 hover:text-rose-700 rounded text-[10.5px] font-black transition shrink-0">
+              <i class="fa-solid fa-rotate-left"></i> 비우기
             </button>
           </div>
 
