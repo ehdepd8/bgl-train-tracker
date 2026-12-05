@@ -2970,17 +2970,32 @@
 
              <!-- 1. 배선도 SVG 레이어 -->
               <svg class="depot-svg-layer" viewBox="0 0 1760 840">
-              <!-- ================= [0. WCU 구역별 배경 면(Zone Shading) - 빈틈없는 밀착 배치] ================= -->
+              <!-- ================= [0. WCU 구역별 배경 면(Zone Shading) - 전체 통합 완성본] ================= -->
                 <g opacity="0.45">
                   <!-- WCU 15 (상단 좌측 + 세척고 + DPS49 보라선 + WCU15|13 좌측 라벨까지 y=432 밀착) -->
                   <polygon points="15,40 650,40 650,215 505,215 505,265 645,265 645,342 675,342 675,432 65,432 65,525 15,525"
                            fill="#e0e7ff" />
                   <text x="45" y="75" font-size="24" font-weight="900" font-family="monospace" fill="#4f46e5" opacity="0.38">WCU 15</text>
 
+                  <!-- WCU 14 (상단 우측 x=1375까지 반듯한 직사각형 채움) -->
+                  <polygon points="650,40 1375,40 1375,610 1245,610 1245,342 1015,342 1015,265 888,265 888,215 650,215"
+                           fill="#fef3c7" />
+                  <text x="1015" y="75" font-size="24" font-weight="900" font-family="monospace" fill="#d97706" opacity="0.38">WCU 14</text>
+
+                  <!-- WCU 16 (DPS05·04·03·02 + DPS52 + 도착검수고1·2 수평 점선 y=342까지) -->
+                  <polygon points="505,215 888,215 888,265 1015,265 1015,342 645,342 645,265 505,265"
+                           fill="#ffe4e6" />
+                  <text x="665" y="288" font-size="18" font-weight="900" font-family="monospace" fill="#e11d48" opacity="0.38">WCU 16</text>
+
                   <!-- WCU 13 (보라선 우측 특수선 구역 - y=342 점선부터 y=705까지, 좌측은 WCU15|13 점선 x=675 일치) -->
                   <polygon points="675,342 1245,342 1245,705 1025,705 795,432 675,432"
                            fill="#f3e8ff" />
                   <text x="1125" y="368" font-size="18" font-weight="900" font-family="monospace" fill="#9333ea" opacity="0.36">WCU 13</text>
+
+                  <!-- WCU 8 (우측 Main Line 본선 구역) -->
+                  <rect x="1375" y="295" width="275" height="105" rx="6"
+                        fill="#ccfbf1" />
+                  <text x="1565" y="315" font-size="18" font-weight="900" font-family="monospace" fill="#0f766e" opacity="0.42">WCU 8</text>
 
                   <!-- WCU 12 (모터카 A·B + y=432부터 하단 유치선 좌측) -->
                   <polygon points="65,432 590,432 590,622 480,622 480,670 315,670 315,768 590,768 590,812 15,812 15,525 65,525"
