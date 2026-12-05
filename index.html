@@ -1015,9 +1015,11 @@
       selectedStaffIds.clear();
       selectedDepotTrainNum = null;
 
-      document.querySelectorAll('.team-tab-btn').forEach(btn => btn.classList.remove('active'));
-      const activeBtn = document.getElementById(`tab-${teamKey}`);
-      if (activeBtn) activeBtn.classList.add('active');
+      document.querySelectorAll('.team-chip-btn').forEach(btn => {
+  btn.classList.remove('active');
+});
+const activeBtn = document.getElementById('tab-' + teamKey);
+if (activeBtn) activeBtn.classList.add('active');
 
       const mainGrid = document.getElementById('main-grid');
       const depotView = document.getElementById('depot-view');
