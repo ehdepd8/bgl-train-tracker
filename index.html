@@ -3409,8 +3409,8 @@
             </div>
           </div>
 
-          <!-- [우측 열차 대기함 (기지 대기)] -->
-          <div class="w-[115px] bg-slate-50 border-2 border-slate-300 rounded-xl p-2 flex flex-col shrink-0 cursor-pointer transition"
+          <!-- [우측 열차 대기함 (기지 대기) - 기지 특이사항 바닥(835px)과 일직선 정렬] -->
+          <div class="w-[115px] h-[835px] self-start bg-slate-50 border-2 border-slate-300 rounded-xl p-2 flex flex-col shrink-0 cursor-pointer transition shadow-2xs"
                onclick="if(selectedDepotTrainNum) removeTrainFromDepotSlot(selectedDepotTrainNum);"
                ondragover="event.preventDefault(); this.classList.add('bg-sky-50', 'border-sky-400');"
                ondragleave="this.classList.remove('bg-sky-50', 'border-sky-400');"
