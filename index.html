@@ -3088,12 +3088,12 @@
       const html = `
         <div class="flex gap-3 h-full min-h-[850px] select-none">
 
-         <!-- [좌측 메인: 1675x840 배선도 SVG + 네모칸] -->
+         <!-- [좌측 메인: 1675x800 배선도 (내부 1675x840 비율 자동 맞춤)] -->
           <div class="flex-1 overflow-hidden">
-            <div class="depot-diagram-canvas" style="width: 1675px; height: 840px;">
+            <div class="depot-diagram-canvas" style="width: 1675px; height: 800px;">
 
               <!-- 1. 배선도 SVG 레이어 -->
-              <svg class="depot-svg-layer" viewBox="0 0 1675 840">
+              <svg class="depot-svg-layer" viewBox="0 0 1675 840" preserveAspectRatio="none">
               
                 <!-- ================= [0. WCU 구역별 배경 면(Zone Shading) - 전체 통합 완성본] ================= -->
                 <g opacity="0.45">
@@ -3307,7 +3307,7 @@
 
               <!-- 기지 선로도 우측 하단 특이사항 카드 (우측 잘림 방지 크기 조정) -->
               <div class="depot-node bg-amber-50/70 border-2 border-amber-400 rounded-md shadow-xs flex flex-col min-h-0"
-                   style="left:1385px; top:430px; width:280px; height:405px; transform:none;">
+                   style="left:1385px; top:430px; width:280px; height:365px; transform:none;">
                 <div class="bg-amber-400 text-slate-900 text-xs font-black py-1 px-2.5 flex items-center justify-between border-b border-amber-500 shrink-0">
                   <span class="flex items-center gap-1.5"><i class="fa-solid fa-triangle-exclamation text-amber-800"></i> 기지 특이사항</span>
                   <button onclick="clearDepotMemo()" class="text-[9.5px] bg-amber-600 hover:bg-amber-700 px-1.5 py-0.2 rounded font-bold text-white transition shadow-2xs">전체삭제</button>
