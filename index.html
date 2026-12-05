@@ -3207,6 +3207,22 @@
                 <div class="px-1 mt-1.5">WCU10</div>
               </div>
 
+             <!-- 기지 선로도 우측 하단 특이사항 카드 (기지 전용 실시간 연동) -->
+              <div class="depot-node bg-white/95 border-2 border-slate-300 rounded-xl shadow-sm p-3.5 flex flex-col"
+                   style="left:1395px; top:455px; width:255px; height:380px; transform:none;">
+                <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-200">
+                  <div class="flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                    <span class="text-xs font-black text-slate-800 tracking-tight">기지 특이사항</span>
+                  </div>
+                  <span id="depot-memo-status" class="text-[10px] font-semibold text-emerald-600">기지 전용</span>
+                </div>
+
+                <textarea id="depot-memo"
+                          class="w-full flex-1 resize-none border-0 bg-slate-50/70 rounded-lg p-2.5 text-xs text-slate-700 leading-relaxed focus:outline-none focus:ring-2 focus:ring-amber-400"
+                          placeholder="• 기지 입환 및 유치 특이사항&#10;• 검수고 작업·선로 제한 사항&#10;• 기지 탭 전용 실시간 공유"></textarea>
+              </div>
+
               <!-- 3. [상단 빨간색 사다리꼴 DPS01 ~ DPS16] (y=114, 156, 198, 240 정중앙) -->
               ${renderTrackNodePx(490, 114, 'DPS16', 'DPS16')}
               ${renderTrackNodePx(750, 114, 'DPS15', 'DPS15')}
@@ -3326,6 +3342,48 @@
     window.onload = function() {
       checkAuthOnLoad();
     };
+
+    // 기지 전용 특이사항 실시간 DB 연동 (1~4팀 특이사항과 별도 경로)
+(function initDepotFirebaseMemo() {
+  const memoEl = document.getElementById('depot-memo');
+  const statusEl = document.getElementById('depot-memo-status');
+  if (!memoEl) return;
+
+  // Firebase SDK가 로드되어 있는 경우 실행
+  if (typeof firebase !== 'undefined' && firebase.database) {
+    const depotMemoRef = firebase.database().ref('depotMemo');
+    let isRemoteUpdate = false;
+    let saveTimer;
+
+    // 1. 다른 기기에서 기지 특이사항 수정 시 실시간 반영
+    depotMemoRef.on('value', (snapshot) => {
+      const val = snapshot.val() || '';
+      if (memoEl.value !== val && document.activeElement !== memoEl) {
+        isRemoteUpdate = true;
+        memoEl.value = val;
+        isRemoteUpdate = false;
+      }
+    });
+
+    // 2. 입력 시 Firebase 'depotMemo' 경로에 실시간 저장
+    memoEl.addEventListener('input', () => {
+      if (isRemoteUpdate) return;
+      if (statusEl) {
+        statusEl.textContent = '저장중...';
+        statusEl.className = 'text-[10px] font-bold text-amber-600';
+      }
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        depotMemoRef.set(memoEl.value).then(() => {
+          if (statusEl) {
+            statusEl.textContent = '연동됨';
+            statusEl.className = 'text-[10px] font-bold text-emerald-600';
+          }
+        });
+      }, 400);
+    });
+  }
+})();
   </script>
 </body>
 </html>
