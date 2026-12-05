@@ -726,6 +726,10 @@
         </div>
       `;
 
+      main.innerHTML = html;
+      document.getElementById('zoom-container').classList.remove('hidden');
+    }
+
     // 화면 첫 로딩 검증
     async function checkAuthOnLoad() {
       const modal = document.getElementById('pin-auth-modal');
