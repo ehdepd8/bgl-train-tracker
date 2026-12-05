@@ -266,15 +266,15 @@
             <span class="text-slate-600 font-semibold">기지대기:</span>
             <strong id="stat-depot" class="text-slate-700 font-black">9</strong>
           </div>
-          <div class="flex items-center gap-1.5 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded">
-            <span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-600 animate-ping"></span>
-            <span class="text-rose-700 font-semibold">열차불량:</span>
-            <strong id="stat-issue" class="text-rose-800 font-black">0</strong>
-          </div>
-          <div class="flex items-center gap-1.5 bg-amber-50 border border-amber-300 px-2 py-0.5 rounded">
-            <i class="fa-solid fa-triangle-exclamation text-amber-600 text-xs"></i>
-            <span class="text-amber-800 font-semibold">역사불량:</span>
-            <strong id="stat-station-issue" class="text-amber-900 font-black">0</strong>
+          <div class="flex items-center gap-1.5 bg-rose-50/90 border border-rose-200 px-2.5 py-0.5 rounded text-xs">
+            <span class="inline-block w-2 h-2 rounded-full bg-rose-600 animate-pulse shrink-0"></span>
+            <span class="text-rose-800 font-black tracking-tight">불량</span>
+            <span class="w-px h-3 bg-rose-200 mx-0.5"></span>
+            <span class="text-slate-700 font-semibold">열차:</span>
+            <strong id="stat-issue" class="text-rose-700 font-black font-mono">0</strong>
+            <span class="text-slate-300 mx-0.5">/</span>
+            <span class="text-slate-700 font-semibold">역사:</span>
+            <strong id="stat-station-issue" class="text-rose-700 font-black font-mono">0</strong>
           </div>
 
           <button onclick="resetZoomScale()" class="px-2 py-0.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded border border-slate-300 text-xs flex items-center gap-1">
@@ -2601,8 +2601,25 @@ if (activeBtn) activeBtn.classList.add('active');
     function renderStatistics() {
       document.getElementById('stat-active').textContent = sharedTrains.filter(t => t.status === 'active').length;
       document.getElementById('stat-depot').textContent = sharedTrains.filter(t => t.status === 'depot').length;
-      document.getElementById('stat-issue').textContent = sharedTrains.filter(t => t.status === 'issue').length;
-      document.getElementById('stat-station-issue').textContent = `${sharedStationIssues.length}개역`;
+
+      const trainIssueCount = sharedTrains.filter(t => t.status === 'issue').length;
+      const stationIssueCount = sharedStationIssues.length;
+
+      const statIssueEl = document.getElementById('stat-issue');
+      if (statIssueEl) {
+        statIssueEl.textContent = trainIssueCount;
+        statIssueEl.className = trainIssueCount > 0
+          ? 'text-rose-700 font-black font-mono'
+          : 'text-slate-700 font-black font-mono';
+      }
+
+      const statStationIssueEl = document.getElementById('stat-station-issue');
+      if (statStationIssueEl) {
+        statStationIssueEl.textContent = stationIssueCount;
+        statStationIssueEl.className = stationIssueCount > 0
+          ? 'text-rose-700 font-black font-mono'
+          : 'text-slate-700 font-black font-mono';
+      }
 
       const refTeamKey = (currentTeamKey === 'depot') ? `team${getInitialOpenTeamNum()}` : currentTeamKey;
       const currentStaff = (teamsData[refTeamKey] && teamsData[refTeamKey].staff) ? teamsData[refTeamKey].staff : [];
