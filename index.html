@@ -3343,19 +3343,18 @@
       checkAuthOnLoad();
     };
 
-    // 기지 전용 특이사항 실시간 DB 연동 (1~4팀 특이사항과 별도 경로)
+   // 기지 전용 특이사항 실시간 DB 연동
 (function initDepotFirebaseMemo() {
   const memoEl = document.getElementById('depot-memo');
   const statusEl = document.getElementById('depot-memo-status');
   if (!memoEl) return;
 
-  // Firebase SDK가 로드되어 있는 경우 실행
   if (typeof firebase !== 'undefined' && firebase.database) {
-    const depotMemoRef = firebase.database().ref('depotMemo');
+    const depotMemoRef = firebase.database().ref('bgl_dispatch_board_multi_team_v1/shared_facilities/depotMemo');
     let isRemoteUpdate = false;
     let saveTimer;
 
-    // 1. 다른 기기에서 기지 특이사항 수정 시 실시간 반영
+    // 1. 실시간 불러오기
     depotMemoRef.on('value', (snapshot) => {
       const val = snapshot.val() || '';
       if (memoEl.value !== val && document.activeElement !== memoEl) {
@@ -3365,7 +3364,7 @@
       }
     });
 
-    // 2. 입력 시 Firebase 'depotMemo' 경로에 실시간 저장
+    // 2. 입력 시 실시간 저장
     memoEl.addEventListener('input', () => {
       if (isRemoteUpdate) return;
       if (statusEl) {
