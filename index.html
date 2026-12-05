@@ -98,18 +98,23 @@
     .depot-train-pill.selected-chip { outline: 2.5px solid #0284c7; outline-offset: 1px; transform: scale(1.06); }
     .depot-wcu-label { font-size: 11px; font-weight: 900; color: #0284c7; font-family: monospace; letter-spacing: 0.3px; white-space: nowrap; }
     .team-chip-btn {
-      transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, filter 0.15s ease;
       position: relative;
-      opacity: 0.85;
+      line-height: 1.2;
+      opacity: 0.88;
     }
     .team-chip-btn:hover {
       opacity: 1;
     }
-    /* 테두리 없이 부드러운 그림자와 살짝 들린 느낌으로 선택 표시 */
     .team-chip-btn.active {
       opacity: 1;
-      transform: translateY(-1px);
-      box-shadow: 0 3px 6px rgba(15, 23, 42, 0.22) !important;
+      transform: translateY(-0.5px);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+      filter: saturate(1.25) contrast(1.04);
+    }
+    .team-chip-btn.active .shift-label {
+      opacity: 1;
+      font-weight: 900;
     }
     /* 근무 형태별 통합 칩 컬러 */
     .chip-shift-ju {
@@ -196,29 +201,25 @@
           <h1 class="text-sm md:text-base font-black tracking-tight text-slate-900 mr-1">근무자 배치 현황판</h1>
           
          <div class="flex items-center bg-slate-100 p-0.5 rounded border border-slate-300 ml-1 gap-1">
-            <button onclick="switchTeam('team1')" id="tab-team1" class="team-chip-btn px-2 py-0.5 text-xs font-black rounded-md border flex items-center gap-1.5">
-              <span class="duty-dot hidden w-1.5 h-1.5 rounded-full animate-pulse shrink-0"></span>
-              <span class="team-label">1팀</span>
-              <span class="shift-label text-[10.5px] font-extrabold opacity-90"></span>
+            <button onclick="switchTeam('team1')" id="tab-team1" class="team-chip-btn px-2 py-1 rounded-md border flex items-baseline gap-1">
+              <span class="duty-dot hidden w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0 self-center"></span>
+              <span class="team-label text-xs font-black tracking-tight">1팀</span>
+              <span class="shift-label text-[9.5px] font-bold opacity-80"></span>
             </button>
-            <button onclick="switchTeam('team2')" id="tab-team2" class="team-chip-btn px-2 py-0.5 text-xs font-black rounded-md border flex items-center gap-1.5">
-              <span class="duty-dot hidden w-1.5 h-1.5 rounded-full animate-pulse shrink-0"></span>
-              <span class="team-label">2팀</span>
-              <span class="shift-label text-[10.5px] font-extrabold opacity-90"></span>
+            <button onclick="switchTeam('team2')" id="tab-team2" class="team-chip-btn px-2 py-1 rounded-md border flex items-baseline gap-1">
+              <span class="duty-dot hidden w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0 self-center"></span>
+              <span class="team-label text-xs font-black tracking-tight">2팀</span>
+              <span class="shift-label text-[9.5px] font-bold opacity-80"></span>
             </button>
-            <button onclick="switchTeam('team3')" id="tab-team3" class="team-chip-btn px-2 py-0.5 text-xs font-black rounded-md border flex items-center gap-1.5">
-              <span class="duty-dot hidden w-1.5 h-1.5 rounded-full animate-pulse shrink-0"></span>
-              <span class="team-label">3팀</span>
-              <span class="shift-label text-[10.5px] font-extrabold opacity-90"></span>
+            <button onclick="switchTeam('team3')" id="tab-team3" class="team-chip-btn px-2 py-1 rounded-md border flex items-baseline gap-1">
+              <span class="duty-dot hidden w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0 self-center"></span>
+              <span class="team-label text-xs font-black tracking-tight">3팀</span>
+              <span class="shift-label text-[9.5px] font-bold opacity-80"></span>
             </button>
-            <button onclick="switchTeam('team4')" id="tab-team4" class="team-chip-btn px-2 py-0.5 text-xs font-black rounded-md border flex items-center gap-1.5">
-              <span class="duty-dot hidden w-1.5 h-1.5 rounded-full animate-pulse shrink-0"></span>
-              <span class="team-label">4팀</span>
-              <span class="shift-label text-[10.5px] font-extrabold opacity-90"></span>
-            </button>
-            <div class="w-px h-3.5 bg-slate-300 mx-0.5"></div>
-            <button onclick="switchTeam('depot')" id="tab-depot" class="team-chip-btn px-2.5 py-0.5 text-xs font-black rounded-md bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100 flex items-center gap-1">
-              <i class="fa-solid fa-warehouse text-[10px]"></i> 기지
+            <button onclick="switchTeam('team4')" id="tab-team4" class="team-chip-btn px-2 py-1 rounded-md border flex items-baseline gap-1">
+              <span class="duty-dot hidden w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0 self-center"></span>
+              <span class="team-label text-xs font-black tracking-tight">4팀</span>
+              <span class="shift-label text-[9.5px] font-bold opacity-80"></span>
             </button>
           </div>
 
