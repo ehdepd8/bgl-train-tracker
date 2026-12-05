@@ -16,7 +16,7 @@
     * { box-sizing: border-box; -webkit-user-select: none; user-select: none; }
     html, body { width: 100%; height: 100%; margin: 0; padding: 0; background-color: #f1f5f9; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif; overflow: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y pinch-zoom; }
     #zoom-container { transform-origin: 0 0; transition: transform 0.05s ease-out; width: max-content; height: max-content; }
-    .app-viewport-container { width: 1860px; min-height: 900px; display: flex; flex-direction: column; justify-content: flex-start; padding: 8px; }
+    .app-viewport-container { width: 1860px; min-height: 850px; display: flex; flex-direction: column; justify-content: flex-start; padding: 8px; }
     .grid-cols-25 { display: grid; grid-template-columns: repeat(25, minmax(0, 1fr)); gap: 3px; }
     .matrix-layout-grid { display: grid; grid-template-columns: 295px repeat(8, minmax(0, 1fr)) 285px; grid-template-rows: repeat(3, minmax(0, 1fr)) 95px; gap: 5px; }
     .nametag { cursor: grab; transition: transform 0.1s ease, box-shadow 0.1s ease, border-color 0.15s ease, opacity 0.2s ease, filter 0.2s ease; touch-action: none; position: relative; }
@@ -3086,9 +3086,9 @@
         .filter(n => !placedTrainSet.has(n) && !activeMainLineSet.has(n));
 
       const html = `
-        <div class="flex gap-3 h-full min-h-[850px] select-none">
+        <div class="flex gap-3 h-full select-none">
 
-        <!-- [좌측 메인: 1675x780 배선도 (전체 15px 상향 이동)] -->
+          <!-- [좌측 메인: 1675x780 배선도 (전체 15px 상향 이동)] -->
           <div class="flex-1 overflow-hidden">
             <div class="depot-diagram-canvas" style="width: 1675px; height: 780px;">
               <div style="position: relative; width: 100%; height: 100%; top: -15px;">
@@ -3306,9 +3306,9 @@
                 <div class="px-1 mt-1.5">WCU10</div>
               </div>
 
-              <!-- 기지 선로도 우측 하단 특이사항 카드 (우측 잘림 방지 크기 조정) -->
+              <!-- 기지 선로도 우측 하단 특이사항 카드 -->
               <div class="depot-node bg-amber-50/70 border-2 border-amber-400 rounded-md shadow-xs flex flex-col min-h-0"
-                   style="left:1385px; top:430px; width:280px; height:405px; transform:none;">
+                   style="left:1385px; top:420px; width:280px; height:365px; transform:none;">
                 <div class="bg-amber-400 text-slate-900 text-xs font-black py-1 px-2.5 flex items-center justify-between border-b border-amber-500 shrink-0">
                   <span class="flex items-center gap-1.5"><i class="fa-solid fa-triangle-exclamation text-amber-800"></i> 기지 특이사항</span>
                   <button onclick="clearDepotMemo()" class="text-[9.5px] bg-amber-600 hover:bg-amber-700 px-1.5 py-0.2 rounded font-bold text-white transition shadow-2xs">전체삭제</button>
@@ -3407,23 +3407,24 @@
               ${renderTrackNodePx(180, 792, 'DPS44', 'DPS44')}
               ${renderTrackNodePx(1135, 792, 'DPS42', 'DPS42')}
 
+              </div>
             </div>
           </div>
 
-          <!-- [우측 열차 대기함 (기지 대기) - 기지 특이사항 바닥(835px)과 일직선 정렬] -->
-          <div class="w-[115px] h-[835px] self-start bg-slate-50 border-2 border-slate-300 rounded-xl p-2 flex flex-col shrink-0 cursor-pointer transition shadow-2xs"
+          <!-- [우측 열차 대기함 (기지 대기)] -->
+          <div class="w-[115px] h-[780px] self-start bg-slate-50 border-2 border-slate-300 rounded-xl p-2 flex flex-col shrink-0 cursor-pointer transition shadow-2xs"
                onclick="if(selectedDepotTrainNum) removeTrainFromDepotSlot(selectedDepotTrainNum);"
                ondragover="event.preventDefault(); this.classList.add('bg-sky-50', 'border-sky-400');"
                ondragleave="this.classList.remove('bg-sky-50', 'border-sky-400');"
                ondrop="event.preventDefault(); this.classList.remove('bg-sky-50', 'border-sky-400'); const t = event.dataTransfer.getData('text/depot-train') || event.dataTransfer.getData('text/plain') || draggedDepotTrainNum; if(t) removeTrainFromDepotSlot(t);">
-            <div class="text-center font-black text-xs text-slate-800 border-b border-slate-300 pb-1.5 mb-2">
+            <div class="text-center font-black text-xs text-slate-800 border-b border-slate-300 pb-1.5 mb-2 shrink-0">
               기지 대기 <span class="text-blue-600">(${unplacedTrains.length})</span>
             </div>
             <div class="flex-1 overflow-y-auto custom-scroll flex flex-col gap-1.5 items-center py-0.5">
               ${unplacedTrains.map(num => buildTrainPillHtml(num)).join('')}
               ${unplacedTrains.length === 0 ? `<span class="text-[10px] text-slate-400 text-center mt-4">미배치<br>열차 없음</span>` : ''}
             </div>
-            <button onclick="event.stopPropagation(); resetDepotAllToMainLine();" class="mt-2 py-1.5 bg-slate-200 hover:bg-rose-100 text-slate-700 hover:text-rose-700 rounded text-[11px] font-black transition">
+            <button onclick="event.stopPropagation(); resetDepotAllToMainLine();" class="mt-2 py-1.5 bg-slate-200 hover:bg-rose-100 text-slate-700 hover:text-rose-700 rounded text-[11px] font-black transition shrink-0">
               <i class="fa-solid fa-rotate-left"></i> 선로 비우기
             </button>
           </div>
