@@ -51,15 +51,13 @@
     @keyframes pulse-issue { 0%, 100% { border-color: #ef4444; } 50% { border-color: #b91c1c; } }
     .custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
     .custom-scroll::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
-    .team-tab-btn { transition: all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1); color: #475569; position: relative; }
+    .team-tab-btn { transition: all 0.15s ease; color: #475569; position: relative; }
     .team-tab-btn.active {
       background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%) !important;
       color: #ffffff !important;
       border-color: #0369a1 !important;
-      border-bottom-width: 3px !important;
-      transform: translateY(-2px) scale(1.08) !important;
-      box-shadow: 0 4px 8px -1px rgba(2, 132, 199, 0.45), 0 2px 4px -1px rgba(0, 0, 0, 0.15) !important;
-      z-index: 10 !important;
+      border-bottom-width: 2px !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 2px 4px rgba(2, 132, 199, 0.4) !important;
       font-weight: 900 !important;
     }
     .badge-common { font-size: 9.5px; padding: 0px 4px; border-radius: 3px; line-height: 14px; height: 14px; display: inline-block; font-weight: 700; transform: scale(0.95); }
