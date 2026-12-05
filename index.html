@@ -60,6 +60,12 @@
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 2px 4px rgba(2, 132, 199, 0.4) !important;
       font-weight: 900 !important;
     }
+    .team-tab-btn.active .badge-common {
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.75);
+    }
+    .team-tab-btn.active .duty-dot {
+      background-color: #fde047 !important; /* 파란 버튼 위에서는 노란 불빛으로 선명하게 표시 */
+    }
     .badge-common { font-size: 9.5px; padding: 0px 4px; border-radius: 3px; line-height: 14px; height: 14px; display: inline-block; font-weight: 700; transform: scale(0.95); }
     .badge-ju { background-color: #fef3c7; color: #92400e; }
     .badge-ya { background-color: #e0e7ff; color: #3730a3; }
@@ -133,11 +139,27 @@
           </div>
           <h1 class="text-sm md:text-base font-black tracking-tight text-slate-900 mr-1">근무자 배치 현황판</h1>
           
-          <div class="flex items-center bg-slate-100 p-0.5 rounded border border-slate-300 ml-1">
-            <button onclick="switchTeam('team1')" id="tab-team1" class="team-tab-btn px-2.5 py-0.5 text-xs font-black rounded text-slate-600 hover:text-slate-900 border border-transparent">1팀</button>
-            <button onclick="switchTeam('team2')" id="tab-team2" class="team-tab-btn px-2.5 py-0.5 text-xs font-black rounded text-slate-600 hover:text-slate-900 border border-transparent">2팀</button>
-            <button onclick="switchTeam('team3')" id="tab-team3" class="team-tab-btn px-2.5 py-0.5 text-xs font-black rounded text-slate-600 hover:text-slate-900 border border-transparent">3팀</button>
-            <button onclick="switchTeam('team4')" id="tab-team4" class="team-tab-btn px-2.5 py-0.5 text-xs font-black rounded text-slate-600 hover:text-slate-900 border border-transparent">4팀</button>
+          <div class="flex items-center bg-slate-100 p-0.5 rounded border border-slate-300 ml-1 gap-0.5">
+            <button onclick="switchTeam('team1')" id="tab-team1" class="team-tab-btn px-2 py-0.5 text-xs font-black rounded text-slate-600 hover:text-slate-900 border border-transparent flex items-center gap-1">
+              <span class="duty-dot hidden w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+              <span>1팀</span>
+              <span id="tab-duty-1" class="inline-flex items-center justify-center"></span>
+            </button>
+            <button onclick="switchTeam('team2')" id="tab-team2" class="team-tab-btn px-2 py-0.5 text-xs font-black rounded text-slate-600 hover:text-slate-900 border border-transparent flex items-center gap-1">
+              <span class="duty-dot hidden w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+              <span>2팀</span>
+              <span id="tab-duty-2" class="inline-flex items-center justify-center"></span>
+            </button>
+            <button onclick="switchTeam('team3')" id="tab-team3" class="team-tab-btn px-2 py-0.5 text-xs font-black rounded text-slate-600 hover:text-slate-900 border border-transparent flex items-center gap-1">
+              <span class="duty-dot hidden w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+              <span>3팀</span>
+              <span id="tab-duty-3" class="inline-flex items-center justify-center"></span>
+            </button>
+            <button onclick="switchTeam('team4')" id="tab-team4" class="team-tab-btn px-2 py-0.5 text-xs font-black rounded text-slate-600 hover:text-slate-900 border border-transparent flex items-center gap-1">
+              <span class="duty-dot hidden w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+              <span>4팀</span>
+              <span id="tab-duty-4" class="inline-flex items-center justify-center"></span>
+            </button>
             <div class="w-px h-3.5 bg-slate-300 mx-0.5"></div>
             <button onclick="switchTeam('depot')" id="tab-depot" class="team-tab-btn px-2.5 py-0.5 text-xs font-black rounded text-indigo-700 hover:text-indigo-950 border border-transparent flex items-center gap-1">
               <i class="fa-solid fa-warehouse text-[10px]"></i> 기지
@@ -2616,32 +2638,41 @@
       return `<span class="badge-common badge-${shift === '주' ? 'ju' : (shift === '야' ? 'ya' : (shift === '비' ? 'bi' : 'hyu'))}">${shift}</span>`;
     }
 
-    // 상단 초록색 근무팀 알림 배지 (09:00 / 18:00 실제 교대 시간 기준)
+    // 상단 팀 선택 탭에 오늘 날짜 기준 [주/야/비/휴] 배지 및 현재 근무팀(09:00 / 18:00 교대 기준) 불빛 표시
     function updateCurrentWorkingTeamBadge() {
       const now = new Date();
       const hour = now.getHours();
-      let activeShiftType, onDutyTeam;
+      let onDutyTeam;
 
+      // 1. 각 팀 탭에 오늘 날짜 기준 주/야/비/휴 배지 렌더링
+      ['1', '2', '3', '4'].forEach(num => {
+        const shift = getShiftType(now.getFullYear(), now.getMonth(), now.getDate(), num);
+        const badgeContainer = document.getElementById(`tab-duty-${num}`);
+        if (badgeContainer) {
+          badgeContainer.innerHTML = getDutyBadgeHtml(shift);
+        }
+      });
+
+      // 2. 현재 실제 근무 중인 팀 계산 (09:00~18:00 주간 / 18:00~익일 09:00 야간)
       if (hour >= 9 && hour < 18) {
-        activeShiftType = '주';
         onDutyTeam = ['1', '2', '3', '4'].find(num => getShiftType(now.getFullYear(), now.getMonth(), now.getDate(), num) === '주');
       } else if (hour >= 18) {
-        activeShiftType = '야';
         onDutyTeam = ['1', '2', '3', '4'].find(num => getShiftType(now.getFullYear(), now.getMonth(), now.getDate(), num) === '야');
       } else {
-        activeShiftType = '야';
         const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12, 0, 0);
         onDutyTeam = ['1', '2', '3', '4'].find(num => getShiftType(yesterday.getFullYear(), yesterday.getMonth(), yesterday.getDate(), num) === '야');
       }
 
-      const badgeBtn = document.getElementById('current-duty-badge');
-      const badgeText = document.getElementById('current-duty-badge-text');
-      if (badgeBtn && badgeText && onDutyTeam) {
-        badgeText.textContent = `${onDutyTeam}팀 ${activeShiftType === '주' ? '주간' : '야간'}근무`;
-        badgeBtn.onclick = () => switchTeam(`team${onDutyTeam}`);
-        badgeBtn.classList.remove('hidden');
-        badgeBtn.classList.add('flex');
-      }
+      // 3. 현재 근무 중인 팀 탭에만 상태 불빛(dot) 표시
+      ['1', '2', '3', '4'].forEach(num => {
+        const tabBtn = document.getElementById(`tab-team${num}`);
+        if (!tabBtn) return;
+        const dot = tabBtn.querySelector('.duty-dot');
+        if (dot) {
+          if (num === onDutyTeam) dot.classList.remove('hidden');
+          else dot.classList.add('hidden');
+        }
+      });
     }
 
     function openCalendarDialog() {
