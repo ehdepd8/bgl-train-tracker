@@ -72,7 +72,7 @@
     .station-card.is-away.is-circular .station-status-overlay { display: flex; background: linear-gradient(90deg, #1e293b 45%, #ea580c 55%); color: #ffffff; font-size: 10.5px; padding: 0 2px; }
 
     /* 차량기지 배선도 전용 스타일 */
-    .depot-diagram-canvas { position: relative; width: 1715px; height: 780px; background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 10px; overflow: hidden; flex-shrink: 0; }
+    .depot-diagram-canvas { position: relative; width: 1760px; height: 780px; background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 10px; overflow: hidden; flex-shrink: 0; }
     .depot-svg-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
     .depot-node { position: absolute; transform: translate(-50%, -50%); z-index: 10; }
     .depot-slot-box { min-width: 62px; height: 26px; border: 1.5px solid #475569; border-radius: 3px; background-color: #ffffff; font-size: 11px; font-family: monospace; font-weight: 800; color: #1e293b; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.12s ease; padding: 0 4px; box-shadow: 0 1px 2px rgba(0,0,0,0.08); white-space: nowrap; }
@@ -2964,9 +2964,9 @@
       const html = `
         <div class="flex gap-3 h-full min-h-[850px] select-none">
 
-          <!-- [좌측 메인: 1715x840 배선도 SVG + 네모칸] -->
+          <!-- [좌측 메인: 1760x840 배선도 SVG + 네모칸] -->
           <div class="flex-1 overflow-auto custom-scroll">
-            <div class="depot-diagram-canvas" style="width: 1715px; height: 840px;">
+            <div class="depot-diagram-canvas" style="width: 1760px; height: 840px;">
 
               <!-- 1. 배선도 SVG 레이어 -->
               <svg class="depot-svg-layer" viewBox="0 0 1680 840">
@@ -3079,35 +3079,35 @@
               </svg>
 
               <!-- 2. 상단 경고 배너 & 우측 [주 박 지] + [본 선] 가로 배치 -->
-              <div class="depot-node" style="left:1525px; top:26px;">
-                <div class="flex items-center gap-1.5 bg-amber-100 border-2 border-amber-400 px-2.5 py-0.5 rounded shadow-2xs whitespace-nowrap">
+              <div class="depot-node" style="left:1555px; top:26px;">
+                <div class="flex items-center gap-1.5 bg-amber-100 border-2 border-amber-400 px-3 py-0.5 rounded shadow-2xs whitespace-nowrap">
                   <span class="bg-amber-500 text-white text-[10px] font-black px-1.5 rounded">사고복구차</span>
                   <span class="font-black text-xs text-rose-700">기지관제 외 조작금지!</span>
                 </div>
               </div>
 
               <!-- [주 박 지] : [본 선] 바로 좌측에 배치 -->
-              <div class="depot-node" style="left:1265px; top:135px;">
+              <div class="depot-node" style="left:1275px; top:135px;">
                 <div class="border-2 border-rose-400 bg-rose-50/90 rounded-lg p-2.5 text-center shadow-sm">
                   <div class="bg-rose-500 text-white text-sm font-black px-3 py-1 rounded mb-2 tracking-widest">주 박 지</div>
                   <div class="grid grid-cols-2 gap-1.5">
-                    ${renderDpsBox('PS4', 'PS 4', '!min-w-[72px] !h-8 !text-xs')}
-                    ${renderDpsBox('PS3', 'PS 3', '!min-w-[72px] !h-8 !text-xs')}
-                    ${renderDpsBox('PS2', 'PS 2', '!min-w-[72px] !h-8 !text-xs')}
-                    ${renderDpsBox('PS1', 'PS 1', '!min-w-[72px] !h-8 !text-xs')}
+                    ${renderDpsBox('PS4', 'PS 4', '!min-w-[74px] !h-8 !text-xs')}
+                    ${renderDpsBox('PS3', 'PS 3', '!min-w-[74px] !h-8 !text-xs')}
+                    ${renderDpsBox('PS2', 'PS 2', '!min-w-[74px] !h-8 !text-xs')}
+                    ${renderDpsBox('PS1', 'PS 1', '!min-w-[74px] !h-8 !text-xs')}
                   </div>
                 </div>
               </div>
 
-              <!-- [본 선] : 우측 끝으로 이동 -->
-              <div class="depot-node" style="left:1525px; top:142px;"
+              <!-- [본 선] : 버튼 너비 확대 (w-14) -->
+              <div class="depot-node" style="left:1555px; top:142px;"
                    onclick="if(selectedDepotTrainNum) moveTrainToMainLine(selectedDepotTrainNum);"
                    ondragover="event.preventDefault(); this.firstElementChild.classList.add('ring-4','ring-emerald-400');"
                    ondragleave="this.firstElementChild.classList.remove('ring-4','ring-emerald-400');"
                    ondrop="event.preventDefault(); this.firstElementChild.classList.remove('ring-4','ring-emerald-400'); const t = event.dataTransfer.getData('text/depot-train') || event.dataTransfer.getData('text/plain') || draggedDepotTrainNum; if(t) moveTrainToMainLine(t);">
                 <div class="border-2 border-sky-700 rounded-lg overflow-hidden bg-white shadow-sm transition">
                   <div class="bg-sky-700 text-white text-center font-black text-sm py-1 tracking-widest">본 선 (${activeMainLineSet.size}편성 운행중)</div>
-                  <div class="grid grid-cols-5 gap-1.5 p-2 bg-slate-100">
+                  <div class="grid grid-cols-5 gap-2 p-2.5 bg-slate-100">
                     ${Array.from({ length: 25 }, (_, i) => i + 1).map(n => {
                       const isMainLine = activeMainLineSet.has(n);
                       const inDepot = placedTrainSet.has(n);
@@ -3120,7 +3120,7 @@
                              ondragend="draggedDepotTrainNum = null;"
                              onclick="event.stopPropagation(); if(${isMainLine}) { onDepotTrainPillClick(${n}); } else { moveTrainToMainLine(${n}); }"
                              title="${isMainLine ? '본선 운행중 (드래그/클릭 후 기지대기 또는 선로 칸으로 이동)' : '클릭 시 본선 출고 (1~4팀 연동)'}"
-                             class="w-12 h-7 text-xs font-mono font-black flex items-center justify-center rounded border cursor-pointer transition ${
+                             class="w-14 h-7 text-xs font-mono font-black flex items-center justify-center rounded border cursor-pointer transition ${
                           isSel ? 'ring-2 ring-orange-500 scale-105 z-10' : ''
                         } ${
                           isIssue ? 'bg-rose-600 text-white border-rose-800'
