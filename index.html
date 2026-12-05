@@ -660,21 +660,21 @@
         </div>
       `;
 
-      // 3행 2~3열: 상단 [사전점검] + 하단 [본사] 2단 배치
+     // 3행 2~3열: 상단 [사전점검] + 하단 [본사] 2단 배치
       html += `
         <div class="col-span-2 flex flex-col gap-[5px] h-full min-h-0">
-          <!-- 상단: 사전점검 (청록색 테마로 특이사항과 구분) -->
-          <div class="border-2 border-teal-500 rounded-md overflow-hidden shadow-xs flex flex-col bg-white shrink-0">
-            <div class="bg-teal-500 text-white text-sm font-black py-0.5 px-2 text-center border-b border-teal-600 shrink-0 leading-tight">사 전 점 검</div>
-            <div class="grid grid-cols-2 divide-x divide-teal-200">
+          <!-- 상단: 사전점검 (오렌지 테마로 강조) -->
+          <div class="border-2 border-orange-500 rounded-md overflow-hidden shadow-xs flex flex-col bg-white shrink-0">
+            <div class="bg-orange-500 text-white text-sm font-black py-0.5 px-2 text-center border-b border-orange-600 shrink-0 leading-tight">사 전 점 검</div>
+            <div class="grid grid-cols-2 divide-x divide-orange-200">
               <div class="station-card flex flex-col" data-zone-id="${layout.preCheck[0].id}">
-                <div class="station-header text-sm font-black text-teal-950 bg-teal-100/90 py-0.5 border-b border-teal-200">
+                <div class="station-header text-sm font-black text-orange-950 bg-orange-100 py-0.5 border-b border-orange-200">
                   <span>${layout.preCheck[0].name}</span><div class="station-status-overlay"></div>
                 </div>
                 <div class="station-dropzone min-h-[58px] py-1 bg-white"></div>
               </div>
               <div class="station-card flex flex-col" data-zone-id="${layout.preCheck[1].id}">
-                <div class="station-header text-sm font-black text-teal-950 bg-teal-100/90 py-0.5 border-b border-teal-200">
+                <div class="station-header text-sm font-black text-orange-950 bg-orange-100 py-0.5 border-b border-orange-200">
                   <span>${layout.preCheck[1].name}</span><div class="station-status-overlay"></div>
                 </div>
                 <div class="station-dropzone min-h-[58px] py-1 bg-white"></div>
