@@ -2911,7 +2911,8 @@ if (activeBtn) activeBtn.classList.add('active');
       return null;
     }
 
-    function applyAutoArrangementWithSupportLogic(data) {
+    function applyAutoArrangementWithSupportLogic(data, options = {}) {
+      const { isScheduled = false, slotTag = '' } = options;
       const stationMap = data.stationMap || {};
       const leaveList = data.leaveList || [];
       let currentStaffList = teamsData[currentTeamKey].staff || [];
@@ -2972,10 +2973,12 @@ if (activeBtn) activeBtn.classList.add('active');
       selectedStaffIds.clear();
       render();
       syncCurrentTeamStaffToCloud();
-      showToast(`자동배치 완료! (근무 ${placedDutyCount}명, 휴무 ${placedLeaveCount}명)`);
 
+      const prefix = isScheduled ? `[${slotTag}:00 자동배치] ` : '';
       if (missingNames.length > 0) {
-        alert(`등록된 네임택이 없어 배치하지 못한 인원이 있습니다.\n\n- ${missingNames.join(', ')}\n\n근무자 등록에서 추가해 주세요.`);
+        showToast(`${prefix}완료 (근무 ${placedDutyCount}, 휴무 ${placedLeaveCount}) · 미등록: ${missingNames.join(', ')}`);
+      } else {
+        showToast(`${prefix}자동배치 완료! (근무 ${placedDutyCount}명, 휴무 ${placedLeaveCount}명)`);
       }
     }
     // -------------------------------------------------------------
@@ -3030,7 +3033,7 @@ if (activeBtn) activeBtn.classList.add('active');
         // 자동배치는 대상 팀 기준으로 반영
         const prevTeamKey = currentTeamKey;
         currentTeamKey = targetTeamKey;
-        applyAutoArrangementWithSupportLogic(data);
+        applyAutoArrangementWithSupportLogic(data, { isScheduled: true, slotTag: slot.tag });
         currentTeamKey = prevTeamKey;
 
         showToast(`[${slot.tag}:00 자동배치] ${targetTeamNum}팀(${slot.shift}간) 반영 완료`);
