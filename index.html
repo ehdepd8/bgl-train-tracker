@@ -1936,9 +1936,9 @@
       const isOnTrain = staff.location.startsWith('train-');
       const isSelected = selectedStaffIds.has(staff.id);
 
-      if (isOnTrain) {
+     if (isOnTrain) {
         el.className = `nametag w-full rounded py-1 px-0.5 border text-center flex items-center justify-center shadow-2xs ${getColorTheme(staff.color)} ${isSelected ? 'multi-selected' : ''}`;
-        el.innerHTML = `<span class="font-black text-[13px] leading-none text-slate-900 tracking-tight">${staff.name}</span>`;
+        el.innerHTML = `<span class="font-black text-[14.5px] leading-none text-slate-900 tracking-tight">${staff.name}</span>`;
       } else {
         el.className = `nametag w-[130px] h-[50px] rounded-md px-1 py-0.5 border-2 flex flex-col justify-center items-center text-center relative shadow-xs shrink-0 ${getColorTheme(staff.color)} ${isSelected ? 'multi-selected' : ''}`;
         const smile = (staff.icon === 'smile' || staff.icon === true) ? `<span class="absolute top-0.5 right-1 text-sm select-none z-20 leading-none drop-shadow-xs pointer-events-none" title="신입 사원">😊</span>` : '';
@@ -1946,8 +1946,8 @@
         el.innerHTML = `
           ${supportBadge}
           ${smile}
-          <div class="staff-name-text font-black text-[18px] leading-tight tracking-tight text-slate-900 w-full text-center">${staff.name}</div>
-          <div class="staff-phone-text text-[13px] font-mono font-black tracking-tight text-slate-800 leading-none mt-0.5 w-full text-center">${staff.phone}</div>
+          <div class="staff-name-text font-black text-[21px] leading-none tracking-tight text-slate-900 w-full text-center">${staff.name}</div>
+          <div class="staff-phone-text text-[12.5px] font-mono font-black tracking-tight text-slate-800 leading-none mt-1 w-full text-center">${staff.phone}</div>
         `;
       }
 
