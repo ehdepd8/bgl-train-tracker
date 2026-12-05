@@ -2722,11 +2722,11 @@ if (activeBtn) activeBtn.classList.add('active');
           shiftEl.textContent = shift;
         }
 
-        // 현재 근무팀 불빛 색상도 근무 톤에 맞춤
+        // 점멸 표시는 항상 초록불로 고정
         const dot = tabBtn.querySelector('.duty-dot');
         if (dot) {
-          Object.values(dotColorMap).forEach(dCls => dot.classList.remove(dCls));
-          dot.classList.add(dotColorMap[shift] || 'bg-emerald-500');
+          dot.classList.remove('bg-amber-600', 'bg-indigo-600', 'bg-slate-500', 'bg-rose-600');
+          dot.classList.add('bg-emerald-500');
         }
       });
 
