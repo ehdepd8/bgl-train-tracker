@@ -97,6 +97,53 @@
     .depot-train-pill.is-issue { background: linear-gradient(180deg, #fca5a5 0%, #ef4444 100%); border-color: #7f1d1d; color: #ffffff; animation: pulse-issue 1.2s infinite; }
     .depot-train-pill.selected-chip { outline: 2.5px solid #0284c7; outline-offset: 1px; transform: scale(1.06); }
     .depot-wcu-label { font-size: 11px; font-weight: 900; color: #0284c7; font-family: monospace; letter-spacing: 0.3px; white-space: nowrap; }
+    .team-chip-btn {
+      transition: all 0.15s ease;
+      position: relative;
+      line-height: 1.2;
+    }
+    /* 근무 형태별 통합 칩 컬러 */
+    .chip-shift-ju {
+      background-color: #fef3c7;
+      color: #92400e;
+      border-color: #f59e0b;
+    }
+    .chip-shift-ju:hover { background-color: #fde68a; }
+
+    .chip-shift-ya {
+      background-color: #e0e7ff;
+      color: #1e3a8a;
+      border-color: #6366f1;
+    }
+    .chip-shift-ya:hover { background-color: #c7d2fe; }
+
+    .chip-shift-bi {
+      background-color: #f1f5f9;
+      color: #475569;
+      border-color: #cbd5e1;
+    }
+    .chip-shift-bi:hover { background-color: #e2e8f0; }
+
+    .chip-shift-hyu {
+      background-color: #ffe4e6;
+      color: #9f1239;
+      border-color: #fb7185;
+    }
+    .chip-shift-hyu:hover { background-color: #fecdd3; }
+
+    /* 선택된 탭 강조 (근무 컬러는 살리면서 입체감 + 링 강조) */
+    .team-chip-btn.active {
+      box-shadow: 0 0 0 2px #0284c7, 0 2px 5px rgba(2, 132, 199, 0.35) !important;
+      font-weight: 900 !important;
+      filter: saturate(1.15);
+    }
+    #tab-depot.active {
+      background: linear-gradient(180deg, #4f46e5 0%, #3730a3 100%) !important;
+      color: #ffffff !important;
+      border-color: #312e81 !important;
+      box-shadow: 0 0 0 2px #6366f1, 0 2px 5px rgba(79, 70, 229, 0.35) !important;
+    }
+    
   </style>
 </head>
 <body>
@@ -139,29 +186,29 @@
           </div>
           <h1 class="text-sm md:text-base font-black tracking-tight text-slate-900 mr-1">근무자 배치 현황판</h1>
           
-          <div class="flex items-center bg-slate-100 p-0.5 rounded border border-slate-300 ml-1 gap-0.5">
-            <button onclick="switchTeam('team1')" id="tab-team1" class="team-tab-btn px-2 py-0.5 text-xs font-black rounded text-slate-600 hover:text-slate-900 border border-transparent flex items-center gap-1">
-              <span class="duty-dot hidden w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
-              <span>1팀</span>
-              <span id="tab-duty-1" class="inline-flex items-center justify-center"></span>
+         <div class="flex items-center bg-slate-100 p-0.5 rounded border border-slate-300 ml-1 gap-1">
+            <button onclick="switchTeam('team1')" id="tab-team1" class="team-chip-btn px-2 py-0.5 text-xs font-black rounded-md border flex items-center gap-1.5">
+              <span class="duty-dot hidden w-1.5 h-1.5 rounded-full animate-pulse shrink-0"></span>
+              <span class="team-label">1팀</span>
+              <span class="shift-label text-[10.5px] font-extrabold opacity-90"></span>
             </button>
-            <button onclick="switchTeam('team2')" id="tab-team2" class="team-tab-btn px-2 py-0.5 text-xs font-black rounded text-slate-600 hover:text-slate-900 border border-transparent flex items-center gap-1">
-              <span class="duty-dot hidden w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
-              <span>2팀</span>
-              <span id="tab-duty-2" class="inline-flex items-center justify-center"></span>
+            <button onclick="switchTeam('team2')" id="tab-team2" class="team-chip-btn px-2 py-0.5 text-xs font-black rounded-md border flex items-center gap-1.5">
+              <span class="duty-dot hidden w-1.5 h-1.5 rounded-full animate-pulse shrink-0"></span>
+              <span class="team-label">2팀</span>
+              <span class="shift-label text-[10.5px] font-extrabold opacity-90"></span>
             </button>
-            <button onclick="switchTeam('team3')" id="tab-team3" class="team-tab-btn px-2 py-0.5 text-xs font-black rounded text-slate-600 hover:text-slate-900 border border-transparent flex items-center gap-1">
-              <span class="duty-dot hidden w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
-              <span>3팀</span>
-              <span id="tab-duty-3" class="inline-flex items-center justify-center"></span>
+            <button onclick="switchTeam('team3')" id="tab-team3" class="team-chip-btn px-2 py-0.5 text-xs font-black rounded-md border flex items-center gap-1.5">
+              <span class="duty-dot hidden w-1.5 h-1.5 rounded-full animate-pulse shrink-0"></span>
+              <span class="team-label">3팀</span>
+              <span class="shift-label text-[10.5px] font-extrabold opacity-90"></span>
             </button>
-            <button onclick="switchTeam('team4')" id="tab-team4" class="team-tab-btn px-2 py-0.5 text-xs font-black rounded text-slate-600 hover:text-slate-900 border border-transparent flex items-center gap-1">
-              <span class="duty-dot hidden w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
-              <span>4팀</span>
-              <span id="tab-duty-4" class="inline-flex items-center justify-center"></span>
+            <button onclick="switchTeam('team4')" id="tab-team4" class="team-chip-btn px-2 py-0.5 text-xs font-black rounded-md border flex items-center gap-1.5">
+              <span class="duty-dot hidden w-1.5 h-1.5 rounded-full animate-pulse shrink-0"></span>
+              <span class="team-label">4팀</span>
+              <span class="shift-label text-[10.5px] font-extrabold opacity-90"></span>
             </button>
             <div class="w-px h-3.5 bg-slate-300 mx-0.5"></div>
-            <button onclick="switchTeam('depot')" id="tab-depot" class="team-tab-btn px-2.5 py-0.5 text-xs font-black rounded text-indigo-700 hover:text-indigo-950 border border-transparent flex items-center gap-1">
+            <button onclick="switchTeam('depot')" id="tab-depot" class="team-chip-btn px-2.5 py-0.5 text-xs font-black rounded-md bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100 flex items-center gap-1">
               <i class="fa-solid fa-warehouse text-[10px]"></i> 기지
             </button>
           </div>
@@ -2638,22 +2685,50 @@
       return `<span class="badge-common badge-${shift === '주' ? 'ju' : (shift === '야' ? 'ya' : (shift === '비' ? 'bi' : 'hyu'))}">${shift}</span>`;
     }
 
-    // 상단 팀 선택 탭에 오늘 날짜 기준 [주/야/비/휴] 배지 및 현재 근무팀(09:00 / 18:00 교대 기준) 불빛 표시
     function updateCurrentWorkingTeamBadge() {
       const now = new Date();
       const hour = now.getHours();
       let onDutyTeam;
 
-      // 1. 각 팀 탭에 오늘 날짜 기준 주/야/비/휴 배지 렌더링
+      const shiftClassMap = {
+        '주': 'chip-shift-ju',
+        '야': 'chip-shift-ya',
+        '비': 'chip-shift-bi',
+        '휴': 'chip-shift-hyu'
+      };
+      const dotColorMap = {
+        '주': 'bg-amber-600',
+        '야': 'bg-indigo-600',
+        '비': 'bg-slate-500',
+        '휴': 'bg-rose-600'
+      };
+
       ['1', '2', '3', '4'].forEach(num => {
         const shift = getShiftType(now.getFullYear(), now.getMonth(), now.getDate(), num);
-        const badgeContainer = document.getElementById(`tab-duty-${num}`);
-        if (badgeContainer) {
-          badgeContainer.innerHTML = getDutyBadgeHtml(shift);
+        const tabBtn = document.getElementById(`tab-team${num}`);
+        if (!tabBtn) return;
+
+        // 기존 근무 클래스 초기화 후 오늘 근무 색상 적용
+        Object.values(shiftClassMap).forEach(cls => tabBtn.classList.remove(cls));
+        if (shiftClassMap[shift]) {
+          tabBtn.classList.add(shiftClassMap[shift]);
+        }
+
+        // '1팀 주' 형태로 한 칩 안에 나란히 표시
+        const shiftEl = tabBtn.querySelector('.shift-label');
+        if (shiftEl) {
+          shiftEl.textContent = shift;
+        }
+
+        // 현재 근무팀 불빛 색상도 근무 톤에 맞춤
+        const dot = tabBtn.querySelector('.duty-dot');
+        if (dot) {
+          Object.values(dotColorMap).forEach(dCls => dot.classList.remove(dCls));
+          dot.classList.add(dotColorMap[shift] || 'bg-emerald-500');
         }
       });
 
-      // 2. 현재 실제 근무 중인 팀 계산 (09:00~18:00 주간 / 18:00~익일 09:00 야간)
+      // 현재 실제 근무 중인 팀 계산 (09:00~18:00 주간 / 18:00~익일 09:00 야간)
       if (hour >= 9 && hour < 18) {
         onDutyTeam = ['1', '2', '3', '4'].find(num => getShiftType(now.getFullYear(), now.getMonth(), now.getDate(), num) === '주');
       } else if (hour >= 18) {
@@ -2663,7 +2738,6 @@
         onDutyTeam = ['1', '2', '3', '4'].find(num => getShiftType(yesterday.getFullYear(), yesterday.getMonth(), yesterday.getDate(), num) === '야');
       }
 
-      // 3. 현재 근무 중인 팀 탭에만 상태 불빛(dot) 표시
       ['1', '2', '3', '4'].forEach(num => {
         const tabBtn = document.getElementById(`tab-team${num}`);
         if (!tabBtn) return;
