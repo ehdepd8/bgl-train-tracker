@@ -3078,15 +3078,29 @@
                 <line x1="205" y1="744" x2="969" y2="744" stroke="#f59e0b" stroke-width="2.5" />
               </svg>
 
-              <!-- 2. 상단 경고 배너 & 우측 [본 선] -->
-              <div class="depot-node" style="left:1455px; top:26px;">
+              <!-- 2. 상단 경고 배너 & 우측 [주 박 지] + [본 선] 가로 배치 -->
+              <div class="depot-node" style="left:1510px; top:26px;">
                 <div class="flex items-center gap-1.5 bg-amber-100 border-2 border-amber-400 px-2.5 py-0.5 rounded shadow-2xs whitespace-nowrap">
                   <span class="bg-amber-500 text-white text-[10px] font-black px-1.5 rounded">사고복구차</span>
                   <span class="font-black text-xs text-rose-700">기지관제 외 조작금지!</span>
                 </div>
               </div>
 
-              <div class="depot-node" style="left:1455px; top:142px;"
+              <!-- [주 박 지] : [본 선] 바로 좌측에 배치 -->
+              <div class="depot-node" style="left:1255px; top:135px;">
+                <div class="border-2 border-rose-400 bg-rose-50/90 rounded-lg p-2.5 text-center shadow-sm">
+                  <div class="bg-rose-500 text-white text-sm font-black px-3 py-1 rounded mb-2 tracking-widest">주 박 지</div>
+                  <div class="grid grid-cols-2 gap-1.5">
+                    ${renderDpsBox('PS4', 'PS 4', '!min-w-[72px] !h-8 !text-xs')}
+                    ${renderDpsBox('PS3', 'PS 3', '!min-w-[72px] !h-8 !text-xs')}
+                    ${renderDpsBox('PS2', 'PS 2', '!min-w-[72px] !h-8 !text-xs')}
+                    ${renderDpsBox('PS1', 'PS 1', '!min-w-[72px] !h-8 !text-xs')}
+                  </div>
+                </div>
+              </div>
+
+              <!-- [본 선] : 우측 끝으로 이동 -->
+              <div class="depot-node" style="left:1510px; top:142px;"
                    onclick="if(selectedDepotTrainNum) moveTrainToMainLine(selectedDepotTrainNum);"
                    ondragover="event.preventDefault(); this.firstElementChild.classList.add('ring-4','ring-emerald-400');"
                    ondragleave="this.firstElementChild.classList.remove('ring-4','ring-emerald-400');"
@@ -3179,9 +3193,6 @@
               ${renderTrackNodePx(1120, 650, '임시2', '임시2', '!w-24 !bg-slate-100 !border-slate-500')}
               ${renderTrackNodePx(1120, 744, 'DPS45', 'DPS45', '!w-24 !bg-amber-50 !border-amber-500')}
 
-              <!-- 6. [우측 Main Line 분기기 & 주박지 (PS 1~4, PS 10~11)] -->
-              ${renderTrackNodePx(1510, 318, 'PS11', 'PS 11', '!bg-slate-100')}
-              ${renderTrackNodePx(1510, 382, 'PS10', 'PS 10', '!bg-slate-100')}
 
               <div class="depot-node" style="left:1495px; top:535px;">
                 <div class="border-2 border-rose-400 bg-rose-50/70 rounded-lg p-3 text-center shadow-sm">
