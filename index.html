@@ -114,17 +114,23 @@
       border-color: transparent !important;
       opacity: 1 !important;
       z-index: 2;
-      transform: translateY(-1px) scale(1.025);
+      transform: translateY(-1.5px) scale(1.05);
       box-shadow:
-        0 4px 10px rgba(2, 132, 199, 0.35),
-        0 1px 3px rgba(15, 23, 42, 0.2),
-        inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+        0 4px 10px rgba(2, 132, 199, 0.38),
+        0 1px 3px rgba(15, 23, 42, 0.22),
+        inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
     }
     .team-chip-btn.active .shift-label {
       color: rgba(255, 255, 255, 0.92) !important;
       opacity: 1;
       font-weight: 800;
     }
+    /* 파란 배경 위에서도 초록 점멸불이 선명하게 보이도록 밝은 톤 + 글로우 */
+    .team-chip-btn.active .duty-dot {
+      background-color: #4ade80 !important;
+      box-shadow: 0 0 6px #86efac, 0 0 2px #ffffff !important;
+    }
+
     /* 근무 형태별 통합 칩 컬러 (테두리 제거) */
     .chip-shift-ju {
       background-color: #fef3c7;
