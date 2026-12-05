@@ -98,29 +98,32 @@
     .depot-train-pill.selected-chip { outline: 2.5px solid #0284c7; outline-offset: 1px; transform: scale(1.06); }
     .depot-wcu-label { font-size: 11px; font-weight: 900; color: #0284c7; font-family: monospace; letter-spacing: 0.3px; white-space: nowrap; }
     .team-chip-btn {
-      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, opacity 0.16s ease, filter 0.16s ease;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, opacity 0.16s ease, background 0.16s ease;
       position: relative;
       line-height: 1.2;
-      opacity: 0.85;
+      opacity: 0.88;
     }
     .team-chip-btn:hover {
       opacity: 1;
       transform: translateY(-0.5px);
     }
-    /* 파란 테두리 없이 앞으로 툭 튀어나오는 입체 강조 */
+    /* 튀어나오는 입체감 + 파란 바탕 흰 글자 */
     .team-chip-btn.active {
-      opacity: 1;
+      background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%) !important;
+      color: #ffffff !important;
+      border-color: #0369a1 !important;
+      opacity: 1 !important;
       z-index: 2;
       transform: translateY(-1.5px) scale(1.04);
       box-shadow:
-        0 4px 10px rgba(15, 23, 42, 0.28),
-        0 1px 3px rgba(15, 23, 42, 0.18),
-        inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
-      filter: saturate(1.3) brightness(1.02);
+        0 4px 10px rgba(2, 132, 199, 0.38),
+        0 1px 3px rgba(15, 23, 42, 0.2),
+        inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
     }
     .team-chip-btn.active .shift-label {
+      color: rgba(255, 255, 255, 0.92) !important;
       opacity: 1;
-      font-weight: 900;
+      font-weight: 800;
     }
     /* 근무 형태별 통합 칩 컬러 */
     .chip-shift-ju {
