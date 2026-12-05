@@ -3832,6 +3832,33 @@ if (activeBtn) activeBtn.classList.add('active');
       renderDepotMemoList();
     }
 
+    // 포털(DutyStatusView)에서 보내는 팀 전환 및 자동배치 신호 수신
+    window.addEventListener('message', async function(e) {
+      if (!e || !e.data) return;
+
+      if (e.data.type === 'SWITCH_TRACKER_TEAM' && e.data.team) {
+        const targetKey = (e.data.team === 'depot') ? 'depot' : `team${e.data.team}`;
+        if (currentTeamKey !== targetKey) switchTeam(targetKey);
+      }
+
+      if (e.data.type === 'RUN_TRACKER_AUTO_ARRANGE' && e.data.team && e.data.date) {
+        const targetTeamKey = `team${e.data.team}`;
+        if (currentTeamKey !== targetTeamKey) switchTeam(targetTeamKey);
+
+        try {
+          const res = await fetch(`${GAS_DUTY_URL}?team=${e.data.team}&date=${e.data.date}`);
+          const data = await res.json();
+          if (data && data.success) {
+            applyAutoArrangementWithSupportLogic(data);
+          } else {
+            alert((data && data.message) || '자동배치 데이터를 가져오지 못했습니다.');
+          }
+        } catch (err) {
+          alert('자동배치 통신 오류: ' + err.message);
+        }
+      }
+    });
+
     window.onload = function() {
       checkAuthOnLoad();
     };
