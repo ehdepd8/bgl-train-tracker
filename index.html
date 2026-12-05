@@ -3088,13 +3088,16 @@
       const labelText = displayLabel || slotKey;
 
       return `
-        <div class="depot-slot-box ${extraClass}"
+        <div class="depot-slot-box ${extraClass} relative"
              onclick="onDepotBoxClick('${slotKey}')"
              ondragenter="event.preventDefault();"
              ondragover="event.preventDefault(); e.dataTransfer && (event.dataTransfer.dropEffect = 'move'); this.classList.add('drag-over');"
              ondragleave="this.classList.remove('drag-over');"
              ondrop="handleDepotBoxDrop(event, '${slotKey}')">
-          ${assignedTrain ? buildTrainPillHtml(assignedTrain) : `<span class="pointer-events-none">${labelText}</span>`}
+          ${assignedTrain ? `
+            <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-[8.5px] font-black px-1 rounded-xs leading-tight pointer-events-none z-20 border border-slate-500 whitespace-nowrap">${labelText}</span>
+            ${buildTrainPillHtml(assignedTrain)}
+          ` : `<span class="pointer-events-none">${labelText}</span>`}
         </div>
       `;
     }
