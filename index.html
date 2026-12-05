@@ -3236,7 +3236,7 @@
               </svg>
 
               <!-- 2. 상단 경고 배너 & 우측 [주 박 지] + [본 선] 가로 배치 -->
-              <div class="depot-node" style="left:1533px; top:26px;">
+              <div class="depot-node" style="left:1533px; top:22px;">
                 <div class="flex items-center gap-1.5 bg-amber-100 border-2 border-amber-400 px-3 py-0.5 rounded shadow-2xs whitespace-nowrap">
                   <span class="bg-amber-500 text-white text-[10px] font-black px-1.5 rounded">사고복구차</span>
                   <span class="font-black text-xs text-rose-700">기지관제 외 조작금지!</span>
@@ -3257,7 +3257,7 @@
               </div>
 
               <!-- [본 선] -->
-              <div class="depot-node" style="left:1533px; top:152px;"
+              <div class="depot-node" style="left:1533px; top:146px;"
                    onclick="if(selectedDepotTrainNum) moveTrainToMainLine(selectedDepotTrainNum);"
                    ondragover="event.preventDefault(); this.firstElementChild.classList.add('ring-4','ring-emerald-400');"
                    ondragleave="this.firstElementChild.classList.remove('ring-4','ring-emerald-400');"
@@ -3316,7 +3316,7 @@
 
               <!-- 기지 선로도 우측 하단 특이사항 카드 -->
               <div class="depot-node bg-amber-50/70 border-2 border-amber-400 rounded-md shadow-xs flex flex-col min-h-0"
-                   style="left:1388px; top:431px; width:290px; height:405px; transform:none;">
+                   style="left:1388px; top:427px; width:290px; height:400px; transform:none;">
                 <div class="bg-amber-400 text-slate-900 text-xs font-black py-1 px-2.5 flex items-center justify-between border-b border-amber-500 shrink-0">
                   <span class="flex items-center gap-1.5"><i class="fa-solid fa-triangle-exclamation text-amber-800"></i> 기지 특이사항</span>
                   <button onclick="clearDepotMemo()" class="text-[9.5px] bg-amber-600 hover:bg-amber-700 px-1.5 py-0.2 rounded font-bold text-white transition shadow-2xs">전체삭제</button>
