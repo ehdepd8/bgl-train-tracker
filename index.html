@@ -3088,12 +3088,13 @@
       const html = `
         <div class="flex gap-3 h-full min-h-[850px] select-none">
 
-          <!-- [좌측 메인: 1760x840 배선도 SVG + 네모칸] -->
+         <!-- [좌측 메인: 1700x840 배선도 SVG + 네모칸] -->
           <div class="flex-1 overflow-auto custom-scroll">
-            <div class="depot-diagram-canvas" style="width: 1760px; height: 840px;">
+            <div class="depot-diagram-canvas" style="width: 1700px; height: 840px;">
 
               <!-- 1. 배선도 SVG 레이어 -->
-              <svg class="depot-svg-layer" viewBox="0 0 1760 840">
+              <svg class="depot-svg-layer" viewBox="0 0 1700 840">
+              
                 <!-- ================= [0. WCU 구역별 배경 면(Zone Shading) - 전체 통합 완성본] ================= -->
                 <g opacity="0.45">
                   <!-- WCU 15 (상단 y=22까지 확장해 WCU15|14 라벨 포함 + 세척고 + DPS49 보라선 + DPS46 y=525까지) -->
