@@ -3095,7 +3095,7 @@
              ondragleave="this.classList.remove('drag-over');"
              ondrop="handleDepotBoxDrop(event, '${slotKey}')">
           ${assignedTrain ? `
-            <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-[8.5px] font-black px-1 rounded-xs leading-tight pointer-events-none z-20 border border-slate-500 whitespace-nowrap">${labelText}</span>
+            <span class="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-slate-800 text-amber-200 text-[10.5px] font-black px-1.5 py-0.5 rounded leading-none pointer-events-none z-20 border border-slate-500 shadow-xs whitespace-nowrap">${labelText}</span>
             ${buildTrainPillHtml(assignedTrain)}
           ` : `<span class="pointer-events-none">${labelText}</span>`}
         </div>
