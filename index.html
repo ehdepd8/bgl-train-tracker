@@ -980,6 +980,7 @@
     }
 
     // 키패드 확인 버튼 / Enter 입력 시
+    let isCheckingAuth = false;
     async function checkPinAuth() {
       if (isCheckingAuth) return;
       if (checkLockStatus()) return;
@@ -2980,9 +2981,6 @@ if (activeBtn) activeBtn.classList.add('active');
       closeAddModal();
     }
 
-    const SHIFT_PATTERN = ['주', '야', '비', '휴'];
-    const BASE_DATE = new Date(2026, 7, 1, 12, 0, 0);
-    const TEAM_BASE_OFFSET = { "1": 1, "2": 2, "3": 3, "4": 0 };
     let calCurrentYear = 2026, calCurrentMonth = 9, calSelectedDateStr = "2026-10-26";
 
     function getShiftType(year, month, day, teamNumStr) {
