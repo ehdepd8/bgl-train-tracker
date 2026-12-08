@@ -3012,16 +3012,35 @@ if (activeBtn) activeBtn.classList.add('active');
       let currentStaffList = teamsData[currentTeamKey].staff || [];
       const IGNORE_LEAVE_KEYWORDS = ['연차자제', '연차제한', '휴가자제', '휴가제한', '자제', '제한', '-', '공란', '없음'];
 
-      const allDutyNamesInSheet = new Set();
-      Object.values(stationMap).forEach(list => {
-        if (Array.isArray(list)) list.forEach(name => {
-          const cleanName = (name || '').trim();
-          if (cleanName && !IGNORE_LEAVE_KEYWORDS.includes(cleanName)) allDutyNamesInSheet.add(cleanName);
+      // 이전 자동배치에서 중복 배치를 위해 추가했던 임시 네임택은 초기화 후 재구성
+      currentStaffList = currentStaffList.filter(s => !s.isExtraSlot);
+
+      const nameOccurrencesInSheet = new Map();
+      const countSheetName = (rawName) => {
+        const cleanName = (rawName || '').trim();
+        if (!cleanName || IGNORE_LEAVE_KEYWORDS.includes(cleanName)) return null;
+        nameOccurrencesInSheet.set(cleanName, (nameOccurrencesInSheet.get(cleanName) || 0) + 1);
+        return cleanName;
+      };
+
+      const normalizedStationEntries = [];
+      for (const [stName, list] of Object.entries(stationMap)) {
+        if (!Array.isArray(list)) continue;
+        const cleanedList = [];
+        list.forEach(name => {
+          const cleanName = countSheetName(name);
+          if (cleanName) cleanedList.push(cleanName);
         });
+        normalizedStationEntries.push([stName, cleanedList]);
+      }
+
+      const validLeaveList = [];
+      (leaveList || []).forEach(name => {
+        const cleanName = countSheetName(name);
+        if (cleanName) validLeaveList.push(cleanName);
       });
 
-      const validLeaveList = (leaveList || []).map(n => (n || '').trim()).filter(n => n && !IGNORE_LEAVE_KEYWORDS.includes(n));
-      validLeaveList.forEach(name => allDutyNamesInSheet.add(name));
+      const allDutyNamesInSheet = new Set(nameOccurrencesInSheet.keys());
 
       currentStaffList = currentStaffList.filter(s => !s.isSupport || allDutyNamesInSheet.has(s.name));
       currentStaffList.forEach(s => s.location = '미배치');
@@ -3041,26 +3060,70 @@ if (activeBtn) activeBtn.classList.add('active');
         }
       });
 
+      const baseStaffByName = new Map();
+      currentStaffList.forEach(s => {
+        const cleanName = (s.name || '').trim();
+        if (cleanName && !baseStaffByName.has(cleanName)) {
+          baseStaffByName.set(cleanName, s);
+        }
+      });
+
+      const createExtraSlotStaff = (baseStaff, targetZone) => ({
+        ...JSON.parse(JSON.stringify(baseStaff)),
+        id: 'st-dup-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9),
+        location: targetZone,
+        isExtraSlot: true
+      });
+
       const validZoneIds = Array.from(document.querySelectorAll('.station-card'))
         .map(c => c.getAttribute('data-zone-id'))
         .filter(id => id && !id.startsWith('train-') && id !== '휴무자' && id !== '미배치' && id !== '승무현황');
 
       let placedDutyCount = 0;
-      for (const [stName, names] of Object.entries(stationMap)) {
-        let matchedZone = (stName === '차량기지' || stName === '기지' || stName === '기지입환') ? '기지입환' : validZoneIds.find(z => !z.includes('사전점검') && (z.startsWith(stName) || z.includes(stName) || stName.includes(z.split(' ')[0])));
-        if (matchedZone && Array.isArray(names)) {
-          names.forEach(name => {
-            const cleanName = (name || '').trim();
-            const staff = currentStaffList.find(s => (s.name || '').trim() === cleanName && s.location === '미배치');
-            if (staff) { staff.location = matchedZone; placedDutyCount++; }
+      for (const [stName, names] of normalizedStationEntries) {
+        let matchedZone = (stName === '차량기지' || stName === '기지' || stName === '기지입환')
+          ? '기지입환'
+          : validZoneIds.find(z => !z.includes('사전점검') && (z.startsWith(stName) || z.includes(stName) || stName.includes(z.split(' ')[0])));
+
+        if (matchedZone) {
+          names.forEach(cleanName => {
+            const primaryStaff = currentStaffList.find(s => (s.name || '').trim() === cleanName && s.location === '미배치');
+            if (primaryStaff) {
+              primaryStaff.location = matchedZone;
+              placedDutyCount++;
+              return;
+            }
+
+            // 시트에 같은 이름이 여러 번 등장하는 경우 추가 역사에도 배치
+            const totalCount = nameOccurrencesInSheet.get(cleanName) || 0;
+            const baseStaff = baseStaffByName.get(cleanName);
+            if (totalCount > 1 && baseStaff) {
+              currentStaffList.push(createExtraSlotStaff(baseStaff, matchedZone));
+              placedDutyCount++;
+            }
           });
         }
       }
 
       let placedLeaveCount = 0;
-      validLeaveList.forEach(name => {
-        const staff = currentStaffList.find(s => (s.name || '').trim() === name && s.location === '미배치');
-        if (staff) { staff.location = '휴무자'; placedLeaveCount++; }
+      validLeaveList.forEach(cleanName => {
+        const primaryStaff = currentStaffList.find(s => (s.name || '').trim() === cleanName && s.location === '미배치');
+        if (primaryStaff) {
+          primaryStaff.location = '휴무자';
+          placedLeaveCount++;
+          return;
+        }
+
+        // 이미 역사 등에 배치되었는데 휴무자 명단에도 같이 있는 경우(반차·교육 등) 휴무자 칸에도 추가
+        const totalCount = nameOccurrencesInSheet.get(cleanName) || 0;
+        const baseStaff = baseStaffByName.get(cleanName);
+        if (totalCount > 1 && baseStaff) {
+          const alreadyInOff = currentStaffList.some(s => (s.name || '').trim() === cleanName && s.location === '휴무자');
+          if (!alreadyInOff) {
+            currentStaffList.push(createExtraSlotStaff(baseStaff, '휴무자'));
+            placedLeaveCount++;
+          }
+        }
       });
 
       teamsData[currentTeamKey].staff = currentStaffList;
