@@ -1197,7 +1197,8 @@ if (activeBtn) activeBtn.classList.add('active');
         id: s.id, name: s.name, phone: s.phone || '010-0000-0000',
         location: s.location || '미배치', color: s.color || 'team1',
         icon: s.icon === 'smile' ? 'smile' : null,
-        isSupport: (s.isSupport === true || s.isSupport === 'true') ? true : false
+        isSupport: (s.isSupport === true || s.isSupport === 'true') ? true : false,
+        isTeamClone: (s.isTeamClone === true || s.isTeamClone === 'true') ? true : false
       }));
 
       teamsData[currentTeamKey].staff = currentStaffList;
@@ -2265,6 +2266,8 @@ if (activeBtn) activeBtn.classList.add('active');
         newStaff.id = 'st-' + Date.now() + '-' + index + '-' + Math.floor(Math.random() * 100000);
         newStaff.location = '미배치';
         newStaff.isSupport = isFromOtherTeam;
+        newStaff.isTeamClone = !isFromOtherTeam;
+        delete newStaff.isExtraSlot;
         currentStaffList.push(newStaff);
         pastedCount++;
       });
@@ -3020,8 +3023,8 @@ if (activeBtn) activeBtn.classList.add('active');
       let currentStaffList = teamsData[currentTeamKey].staff || [];
       const IGNORE_LEAVE_KEYWORDS = ['연차자제', '연차제한', '휴가자제', '휴가제한', '자제', '제한', '-', '공란', '없음'];
 
-      // 이전 자동배치에서 중복 배치를 위해 추가했던 임시 네임택은 초기화 후 재구성
-      currentStaffList = currentStaffList.filter(s => !s.isExtraSlot);
+      // 이전 자동배치에서 만든 임시 네임택(isExtraSlot)과 같은 팀 복제 네임택(isTeamClone)은 다음 자동배치 시 정리
+      currentStaffList = currentStaffList.filter(s => !s.isExtraSlot && !s.isTeamClone);
 
       const nameOccurrencesInSheet = new Map();
       const countSheetName = (rawName) => {
