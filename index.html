@@ -1175,6 +1175,7 @@
     function switchTeam(teamKey) {
       currentTeamKey = teamKey;
       selectedStaffIds.clear();
+      removePhoneBubble();
       selectedDepotTrainNum = null;
 
       document.querySelectorAll('.team-chip-btn').forEach(btn => {
@@ -2686,6 +2687,7 @@ if (activeBtn) activeBtn.classList.add('active');
       updateStationSelectionUI();
       attachNametagEvents();
       attachStationStaticEvents();
+      renderSelectedPhoneBubble();
     }
 
     function resyncStationOverlayAnimations() {
@@ -3460,6 +3462,7 @@ if (activeBtn) activeBtn.classList.add('active');
 
     function clearSelection() {
       selectedStaffIds.clear();
+      removePhoneBubble();
       renderStaffAndStations();
       updateMobileActionBar();
     }
