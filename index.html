@@ -1198,7 +1198,8 @@ if (activeBtn) activeBtn.classList.add('active');
         location: s.location || '미배치', color: s.color || 'team1',
         icon: s.icon === 'smile' ? 'smile' : null,
         isSupport: (s.isSupport === true || s.isSupport === 'true') ? true : false,
-        isTeamClone: (s.isTeamClone === true || s.isTeamClone === 'true') ? true : false
+        isTeamClone: (s.isTeamClone === true || s.isTeamClone === 'true') ? true : false,
+        isExtraSlot: (s.isExtraSlot === true || s.isExtraSlot === 'true') ? true : false
       }));
 
       teamsData[currentTeamKey].staff = currentStaffList;
@@ -2132,16 +2133,23 @@ if (activeBtn) activeBtn.classList.add('active');
       el.draggable = true;
       const isOnTrain = staff.location.startsWith('train-');
       const isSelected = selectedStaffIds.has(staff.id);
+      const isSupport = (staff.isSupport === true || staff.isSupport === 'true');
+      const isClone = (!isSupport && (staff.isTeamClone === true || staff.isTeamClone === 'true' || staff.isExtraSlot === true || staff.isExtraSlot === 'true'));
 
-     if (isOnTrain) {
+      if (isOnTrain) {
+        const trainCloneMark = isClone
+          ? `<span class="text-[11px] font-black text-slate-500/40 ml-1 select-none pointer-events-none">복</span>`
+          : '';
         el.className = `nametag w-full rounded py-1 px-0.5 border text-center flex items-center justify-center shadow-2xs ${getColorTheme(staff.color)} ${isSelected ? 'multi-selected' : ''}`;
-        el.innerHTML = `<span class="font-black text-[14.5px] leading-none text-slate-900 tracking-tight">${staff.name}</span>`;
+        el.innerHTML = `<span class="font-black text-[14.5px] leading-none text-slate-900 tracking-tight">${staff.name}</span>${trainCloneMark}`;
       } else {
         el.className = `nametag w-[130px] h-[50px] rounded-md px-1 py-0.5 border-2 flex flex-col justify-center items-center text-center relative shadow-xs shrink-0 ${getColorTheme(staff.color)} ${isSelected ? 'multi-selected' : ''}`;
         const smile = (staff.icon === 'smile' || staff.icon === true) ? `<span class="absolute top-0.5 right-1 text-sm select-none z-20 leading-none drop-shadow-xs pointer-events-none" title="신입 사원">😊</span>` : '';
-        const supportBadge = (staff.isSupport === true || staff.isSupport === 'true') ? `<span class="absolute top-0.5 left-1 text-[9px] bg-rose-600 text-white font-black px-1 rounded-xs select-none pointer-events-none z-20">지원</span>` : '';
+        const supportBadge = isSupport ? `<span class="absolute top-0.5 left-1 text-[9px] bg-rose-600 text-white font-black px-1 rounded-xs select-none pointer-events-none z-20">지원</span>` : '';
+        const faintCloneText = isClone ? `<span class="absolute bottom-0.5 left-1.5 text-[13px] font-black text-slate-700/20 leading-none select-none pointer-events-none z-10">복</span>` : '';
         el.innerHTML = `
           ${supportBadge}
+          ${faintCloneText}
           ${smile}
           <div class="staff-name-text font-black text-[21px] leading-none tracking-tight text-slate-900 w-full text-center">${staff.name}</div>
           <div class="staff-phone-text text-[12.5px] font-mono font-black tracking-tight text-slate-800 leading-none mt-1 w-full text-center">${staff.phone}</div>
@@ -2185,24 +2193,140 @@ if (activeBtn) activeBtn.classList.add('active');
       return el;
     }
 
-    function deleteSelectedStaffsBatch() {
-      const count = selectedStaffIds.size;
-      if (count === 0) return;
-      if (!confirm(`선택한 ${count}명의 근무자를 삭제하시겠습니까?`)) return;
+    function isOriginalStaffCard(staff) {
+      const isSupport = (staff.isSupport === true || staff.isSupport === 'true');
+      const isClone = (staff.isTeamClone === true || staff.isTeamClone === 'true' || staff.isExtraSlot === true || staff.isExtraSlot === 'true');
+      return !isSupport && !isClone;
+    }
 
+    function requestOriginalDeletePin(targetStaffList) {
+      return new Promise((resolve) => {
+        const namesText = targetStaffList.map(s => s.name).join(', ');
+        const modal = document.createElement('div');
+        modal.className = 'fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-[9999] p-4';
+        modal.innerHTML = `
+          <div class="bg-white border-2 border-rose-300 rounded-2xl max-w-sm w-full p-4 space-y-3 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+              <h3 class="font-black text-rose-700 text-sm flex items-center gap-1.5">
+                <i class="fa-solid fa-triangle-exclamation"></i> 원본 네임카드 삭제 확인
+              </h3>
+              <button type="button" id="orig-del-close" class="text-slate-400 hover:text-slate-700">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+            <p class="text-xs font-bold text-slate-800 leading-relaxed bg-rose-50 border border-rose-200 rounded-xl p-2.5">
+              원본 네임카드입니다! 퇴사가 아닌 경우 같은 '복'이라 표시된 네임카드를 지워주세요.
+            </p>
+            <div class="text-[11px] font-bold text-slate-600">
+              대상 원본: <span class="text-slate-900 font-black">${escapeHtml(namesText)}</span>
+            </div>
+            <div class="space-y-1.5">
+              <label class="block text-xs font-bold text-slate-700">삭제하려면 비밀번호 4자리를 입력하세요.</label>
+              <input type="password" id="orig-del-pin-input" maxlength="4" pattern="[0-9]*" inputmode="numeric" placeholder="● ● ● ●"
+                     class="w-full text-center text-lg tracking-widest font-black py-2 border-2 border-slate-300 rounded-xl focus:border-rose-500 focus:outline-none">
+              <p id="orig-del-pin-error" class="text-[11px] font-bold text-rose-600 hidden">비밀번호가 올바르지 않습니다.</p>
+            </div>
+            <div class="flex justify-end gap-1.5 pt-2 border-t border-slate-100">
+              <button type="button" id="orig-del-cancel" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg">취소</button>
+              <button type="button" id="orig-del-confirm" class="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-black rounded-lg">확인 및 삭제</button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(modal);
+
+        const input = modal.querySelector('#orig-del-pin-input');
+        const errEl = modal.querySelector('#orig-del-pin-error');
+        const confirmBtn = modal.querySelector('#orig-del-confirm');
+
+        setTimeout(() => input && input.focus(), 50);
+
+        const cleanup = (result) => {
+          modal.remove();
+          resolve(result);
+        };
+
+        const verifyAndProceed = async () => {
+          const val = (input ? input.value : '').replace(/\s+/g, '').trim();
+          const cachedPin = (localStorage.getItem('bgl_cached_pin') || '').trim();
+
+          if (val.length !== 4) {
+            errEl.textContent = '비밀번호 4자리를 입력해 주세요.';
+            errEl.classList.remove('hidden');
+            input && input.focus();
+            return;
+          }
+
+          if (cachedPin && val === cachedPin) {
+            cleanup(true);
+            return;
+          }
+
+          confirmBtn.disabled = true;
+          confirmBtn.textContent = '확인 중...';
+          try {
+            const authRes = await callGasJsonp({ action: 'auth', pin: val });
+            if (authRes && authRes.success) {
+              cleanup(true);
+            } else {
+              errEl.textContent = '비밀번호가 올바르지 않습니다.';
+              errEl.classList.remove('hidden');
+              if (input) { input.value = ''; input.focus(); }
+            }
+          } catch (e) {
+            errEl.textContent = '인증 확인 중 오류가 발생했습니다.';
+            errEl.classList.remove('hidden');
+          } finally {
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = '확인 및 삭제';
+          }
+        };
+
+        confirmBtn.onclick = verifyAndProceed;
+        modal.querySelector('#orig-del-cancel').onclick = () => cleanup(false);
+        modal.querySelector('#orig-del-close').onclick = () => cleanup(false);
+        input.onkeydown = (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); verifyAndProceed(); }
+          if (e.key === 'Escape') { e.preventDefault(); cleanup(false); }
+        };
+      });
+    }
+
+    async function executeStaffDeletionByIds(idsToDelete) {
       const currentStaffList = teamsData[currentTeamKey].staff || [];
-      selectedStaffIds.forEach(id => {
-        const staff = currentStaffList.find(s => s.id === id);
-        if (staff && staff.location.startsWith('train-')) {
+      const targets = currentStaffList.filter(s => idsToDelete.has(s.id));
+      if (targets.length === 0) return false;
+
+      const originals = targets.filter(isOriginalStaffCard);
+      if (originals.length > 0) {
+        const ok = await requestOriginalDeletePin(originals);
+        if (!ok) return false;
+      } else {
+        if (!confirm(`선택한 ${targets.length}명의 근무자를 삭제하시겠습니까?`)) return false;
+      }
+
+      targets.forEach(staff => {
+        if (staff.location && staff.location.startsWith('train-')) {
           handleRideLogging(staff.name, staff.location, null);
         }
       });
 
-      teamsData[currentTeamKey].staff = currentStaffList.filter(s => !selectedStaffIds.has(s.id));
+      teamsData[currentTeamKey].staff = currentStaffList.filter(s => !idsToDelete.has(s.id));
       selectedStaffIds.clear();
       render();
       syncCurrentTeamStaffToCloud();
-      showToast(`${count}명의 근무자가 일괄 삭제되었습니다.`);
+      updateMobileActionBar();
+      showToast(`${targets.length}명의 근무자가 삭제되었습니다.`);
+      return true;
+    }
+
+    function deleteSelectedStaffsBatch() {
+      if (selectedStaffIds.size === 0) return;
+      executeStaffDeletionByIds(new Set(selectedStaffIds));
+    }
+
+    function handleMobileDelete() {
+      if (selectedStaffIds.size === 0) return;
+      executeStaffDeletionByIds(new Set(selectedStaffIds));
     }
 
     function openStaffActionMenu(staff) {
@@ -3325,19 +3449,6 @@ if (activeBtn) activeBtn.classList.add('active');
       if (selectedStaffIds.size !== 1) return;
       const staff = (teamsData[currentTeamKey].staff || []).find(s => s.id === Array.from(selectedStaffIds)[0]);
       if (staff) openEditModal(staff);
-    }
-
-    function handleMobileDelete() {
-      if (selectedStaffIds.size === 0) return;
-      if (!confirm(`선택한 ${selectedStaffIds.size}명의 근무자를 삭제하시겠습니까?`)) return;
-      const currentStaffList = teamsData[currentTeamKey].staff || [];
-      selectedStaffIds.forEach(id => {
-        const staff = currentStaffList.find(s => s.id === id);
-        if (staff && staff.location.startsWith('train-')) handleRideLogging(staff.name, staff.location, null);
-      });
-      teamsData[currentTeamKey].staff = currentStaffList.filter(s => !selectedStaffIds.has(s.id));
-      clearSelection(); render(); syncCurrentTeamStaffToCloud();
-      showToast('선택한 근무자가 삭제되었습니다.');
     }
 
     setInterval(() => {
