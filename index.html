@@ -14,15 +14,15 @@
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@400;600;700;800;900&display=swap');
     * { box-sizing: border-box; -webkit-user-select: none; user-select: none; }
-    html, body { width: 100%; height: 100%; margin: 0; padding: 0; background-color: #f1f5f9; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif; overflow: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y pinch-zoom; }
+    html, body { width: 100%; height: 100%; margin: 0; padding: 0; background-color: #cbd5e1; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif; overflow: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y pinch-zoom; }
     #zoom-container { transform-origin: 0 0; transition: transform 0.05s ease-out; width: max-content; height: max-content; }
     .app-viewport-container { width: 1846px; min-height: 850px; display: flex; flex-direction: column; justify-content: flex-start; padding: 8px; }
     .grid-cols-25 { display: grid; grid-template-columns: repeat(25, minmax(0, 1fr)); gap: 3px; }
     .matrix-layout-grid { display: grid; grid-template-columns: 295px repeat(8, minmax(0, 1fr)) 285px; grid-template-rows: repeat(3, minmax(0, 1fr)) 106px; gap: 5px; }
-    .nametag { cursor: grab; transition: transform 0.1s ease, box-shadow 0.1s ease, border-color 0.15s ease, opacity 0.2s ease, filter 0.2s ease; touch-action: none; position: relative; }
+    .nametag { cursor: grab; transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.15s ease, opacity 0.2s ease, filter 0.2s ease; touch-action: none; position: relative; overflow: visible !important; }
     .nametag:active { cursor: grabbing; transform: scale(0.97); }
     .nametag.dragging { opacity: 0.35 !important; }
-    .nametag.multi-selected { outline: 3px solid #f97316 !important; outline-offset: 1px; box-shadow: 0 0 10px rgba(249, 115, 22, 0.75) !important; transform: scale(1.02); z-index: 30 !important; }
+    .nametag.multi-selected { outline: 3px solid #f97316 !important; outline-offset: 1px; box-shadow: 0 6px 16px rgba(15, 23, 42, 0.32), 0 0 10px rgba(249, 115, 22, 0.7) !important; transform: scale(1.05); z-index: 40 !important; }
     .nametag.drag-insert-before { border-top: 3px solid #0284c7 !important; }
     .nametag.drag-insert-after { border-bottom: 3px solid #0284c7 !important; }
     .station-slot-height { min-height: 138px; height: 100%; }
@@ -31,6 +31,8 @@
     .station-dropzone.count-2 { justify-content: center; align-items: center; gap: 6px; }
     .station-dropzone.count-3 { justify-content: space-evenly; align-items: center; gap: 2px; padding: 2px 1px; }
     .station-dropzone.count-many { justify-content: flex-start; align-items: center; overflow-y: auto; gap: 2px; }
+    .station-dropzone.count-1 .nametag:not([id^="train-"]) { width: 152px !important; height: 58px !important; }
+    .station-dropzone.count-1 .staff-name-text { font-size: 25px !important; }
     .off-duty-dropzone { display: flex !important; flex-direction: row !important; flex-wrap: wrap !important; align-items: flex-start !important; align-content: flex-start !important; justify-content: flex-start !important; gap: 8px !important; padding: 6px !important; }
     .unassigned-double-dropzone { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; align-content: flex-start !important; gap: 6px !important; padding: 6px !important; overflow-y: auto !important; }
     .unassigned-double-dropzone .nametag { width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; opacity: 0.55 !important; filter: saturate(0.4) grayscale(30%) !important; box-shadow: none !important; isolation: isolate !important; overflow: hidden !important; }
@@ -174,7 +176,44 @@
       border-color: #312e81 !important;
       box-shadow: 0 0 0 2px #6366f1, 0 2px 5px rgba(79, 70, 229, 0.35) !important;
     }
-    
+
+    /* 클릭 시 카드 위에 툭 튀어나오는 전화번호 말풍선 */
+    .phone-tooltip-bubble {
+      position: fixed;
+      transform: translate(-50%, -100%);
+      background-color: #0f172a;
+      color: #ffffff;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      padding: 4px 9px;
+      border-radius: 7px;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.38);
+      border: 1px solid #334155;
+      z-index: 99990;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .phone-tooltip-bubble::after {
+      content: '';
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 5px 5px 0 5px;
+      border-style: solid;
+      border-color: #0f172a transparent transparent transparent;
+    }
+    .phone-tooltip-bubble.below {
+      transform: translate(-50%, 0);
+    }
+    .phone-tooltip-bubble.below::after {
+      top: auto;
+      bottom: 100%;
+      border-width: 0 5px 5px 5px;
+      border-color: transparent transparent #0f172a transparent;
+    }
   </style>
 </head>
 <body>
@@ -750,25 +789,22 @@
       if (!main || main.children.length > 0) return;
 
       function getHeaderClass(theme) {
-        if (theme === 'slate') return 'bg-slate-200 hover:bg-slate-300 text-slate-900 border-b border-rose-200';
-        if (theme === 'rose') return 'bg-rose-100/70 hover:bg-rose-100 text-rose-950 border-b border-rose-200';
-        if (theme === 'emerald') return 'bg-emerald-100/70 hover:bg-emerald-100 text-emerald-950 border-b border-emerald-200';
-        if (theme === 'indigo') return 'bg-indigo-100/70 hover:bg-indigo-100 text-indigo-950 border-b border-indigo-200';
-        return 'bg-slate-100 text-slate-900 border-b';
+        if (theme === 'slate') return 'bg-slate-700 hover:bg-slate-800 text-white border-b border-slate-800';
+        if (theme === 'rose') return 'bg-rose-700 hover:bg-rose-800 text-white border-b border-rose-800';
+        if (theme === 'emerald') return 'bg-emerald-700 hover:bg-emerald-800 text-white border-b border-emerald-800';
+        if (theme === 'indigo') return 'bg-indigo-700 hover:bg-indigo-800 text-white border-b border-indigo-800';
+        return 'bg-slate-700 hover:bg-slate-800 text-white border-b border-slate-800';
       }
 
       function getBorderClass(theme) {
-        if (theme === 'rose') return 'border-rose-200';
-        if (theme === 'emerald') return 'border-emerald-300';
-        if (theme === 'indigo') return 'border-indigo-200';
-        return 'border-slate-300';
+        if (theme === 'rose') return 'border-rose-400';
+        if (theme === 'emerald') return 'border-emerald-400';
+        if (theme === 'indigo') return 'border-indigo-400';
+        return 'border-slate-400';
       }
 
       function getCodeClass(theme) {
-        if (theme === 'rose') return 'text-rose-700';
-        if (theme === 'emerald') return 'text-emerald-700';
-        if (theme === 'indigo') return 'text-indigo-700';
-        return 'text-slate-600';
+        return 'text-white/80 text-[10px]';
       }
 
       let html = '';
@@ -2144,6 +2180,43 @@ if (activeBtn) activeBtn.classList.add('active');
       openTrainIssueModal(trainId);
     }
 
+    function removePhoneBubble() {
+      const existing = document.getElementById('active-phone-bubble');
+      if (existing) existing.remove();
+    }
+
+    function renderSelectedPhoneBubble() {
+      removePhoneBubble();
+      if (selectedStaffIds.size === 0 || currentTeamKey === 'depot') return;
+
+      const lastSelectedId = Array.from(selectedStaffIds).pop();
+      const staff = (teamsData[currentTeamKey]?.staff || []).find(s => s.id === lastSelectedId);
+      const cardEl = document.getElementById(lastSelectedId);
+      if (!staff || !cardEl || !staff.phone) return;
+
+      const rect = cardEl.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) return;
+
+      const bubble = document.createElement('div');
+      bubble.id = 'active-phone-bubble';
+      bubble.className = 'phone-tooltip-bubble';
+      bubble.textContent = `${staff.name} · ${staff.phone}`;
+
+      const showBelow = rect.top < 54;
+      const centerX = Math.min(Math.max(rect.left + rect.width / 2, 75), window.innerWidth - 75);
+
+      if (showBelow) {
+        bubble.classList.add('below');
+        bubble.style.left = `${centerX}px`;
+        bubble.style.top = `${rect.bottom + 8}px`;
+      } else {
+        bubble.style.left = `${centerX}px`;
+        bubble.style.top = `${rect.top - 8}px`;
+      }
+
+      document.body.appendChild(bubble);
+    }
+
     function buildNametagElement(staff) {
       const el = document.createElement('div');
       el.id = staff.id;
@@ -2155,21 +2228,26 @@ if (activeBtn) activeBtn.classList.add('active');
 
       if (isOnTrain) {
         const trainCloneMark = isClone
-          ? `<span class="text-[11px] font-black text-slate-500/40 ml-1 select-none pointer-events-none">복</span>`
+          ? `<span class="text-[10.5px] font-black text-slate-700/60 ml-1 select-none pointer-events-none">복</span>`
           : '';
         el.className = `nametag w-full rounded py-1 px-0.5 border text-center flex items-center justify-center shadow-2xs ${getColorTheme(staff.color)} ${isSelected ? 'multi-selected' : ''}`;
         el.innerHTML = `<span class="font-black text-[14.5px] leading-none text-slate-900 tracking-tight">${staff.name}</span>${trainCloneMark}`;
       } else {
-        el.className = `nametag w-[130px] h-[50px] rounded-md px-1 py-0.5 border-2 flex flex-col justify-center items-center text-center relative shadow-xs shrink-0 ${getColorTheme(staff.color)} ${isSelected ? 'multi-selected' : ''}`;
-        const smile = (staff.icon === 'smile' || staff.icon === true) ? `<span class="absolute top-0.5 right-1 text-sm select-none z-20 leading-none drop-shadow-xs pointer-events-none" title="신입 사원">😊</span>` : '';
-        const supportBadge = isSupport ? `<span class="absolute top-0.5 left-1 text-[9px] bg-rose-600 text-white font-black px-1 rounded-xs select-none pointer-events-none z-20">지원</span>` : '';
-        const faintCloneText = isClone ? `<span class="absolute top-0.5 left-1.5 text-[13px] font-black text-slate-700/20 leading-none select-none pointer-events-none z-10">복</span>` : '';
+        el.className = `nametag w-[132px] h-[46px] rounded-md px-1.5 py-0.5 border-2 flex flex-col justify-center items-center text-center relative shadow-xs shrink-0 ${getColorTheme(staff.color)} ${isSelected ? 'multi-selected' : ''}`;
+        const smile = (staff.icon === 'smile' || staff.icon === true)
+          ? `<span class="absolute top-0.5 right-1 text-xs select-none z-20 leading-none pointer-events-none" title="신입 사원">😊</span>`
+          : '';
+        const supportBadge = isSupport
+          ? `<span class="absolute top-0.5 left-1 text-[9px] bg-rose-600 text-white font-black px-1 rounded-xs select-none pointer-events-none z-20">지원</span>`
+          : '';
+        const cloneBadge = isClone
+          ? `<span class="absolute top-0.5 left-1 text-[9.5px] bg-slate-800/80 text-white font-black px-1 rounded-xs select-none pointer-events-none z-20">복</span>`
+          : '';
         el.innerHTML = `
           ${supportBadge}
-          ${faintCloneText}
+          ${cloneBadge}
           ${smile}
-          <div class="staff-name-text font-black text-[21px] leading-none tracking-tight text-slate-900 w-full text-center">${staff.name}</div>
-          <div class="staff-phone-text text-[12.5px] font-mono font-black tracking-tight text-slate-800 leading-none mt-1 w-full text-center">${staff.phone}</div>
+          <div class="staff-name-text font-black text-[22px] leading-none tracking-tight text-slate-950 w-full text-center">${staff.name}</div>
         `;
       }
 
