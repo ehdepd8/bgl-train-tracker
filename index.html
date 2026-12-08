@@ -2721,7 +2721,24 @@ if (activeBtn) activeBtn.classList.add('active');
 
       const safeCount = workingStaff.filter(s => s.color === 'safe_guard' || s.color === 'amber').length;
       const dayCount = workingStaff.filter(s => s.color === 'purple').length;
-      const driveCount = workingStaff.filter(s => !['safe_guard', 'amber', 'purple'].includes(s.color)).length;
+      let driveCount = workingStaff.filter(s => !['safe_guard', 'amber', 'purple'].includes(s.color)).length;
+
+      // 구역별(위/아래 2명 교대 등) 운행 인원 보정: 일근자 동반근무가 아닌 2명 이상 배치는 1명분으로 집계
+      const byZone = new Map();
+      workingStaff.forEach(s => {
+        if (!byZone.has(s.location)) byZone.set(s.location, []);
+        byZone.get(s.location).push(s);
+      });
+
+      byZone.forEach(list => {
+        const hasDayWorker = list.some(s => s.color === 'purple');
+        if (hasDayWorker) return; // 일근자 포함 2명 배치는 동반근무로 유지
+
+        const zoneDrivers = list.filter(s => !['safe_guard', 'amber', 'purple'].includes(s.color));
+        if (zoneDrivers.length >= 2) {
+          driveCount -= (zoneDrivers.length - 1);
+        }
+      });
 
       const badgeOff = document.getElementById('badge-off-count');
       if (badgeOff) badgeOff.textContent = offStaff.length;
