@@ -2200,7 +2200,7 @@ if (activeBtn) activeBtn.classList.add('active');
       const bubble = document.createElement('div');
       bubble.id = 'active-phone-bubble';
       bubble.className = 'phone-tooltip-bubble';
-      bubble.textContent = `${staff.name} · ${staff.phone}`;
+     bubble.textContent = staff.phone;
 
       const showBelow = rect.top < 54;
       const centerX = Math.min(Math.max(rect.left + rect.width / 2, 75), window.innerWidth - 75);
