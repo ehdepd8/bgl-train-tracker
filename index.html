@@ -2146,7 +2146,7 @@ if (activeBtn) activeBtn.classList.add('active');
         el.className = `nametag w-[130px] h-[50px] rounded-md px-1 py-0.5 border-2 flex flex-col justify-center items-center text-center relative shadow-xs shrink-0 ${getColorTheme(staff.color)} ${isSelected ? 'multi-selected' : ''}`;
         const smile = (staff.icon === 'smile' || staff.icon === true) ? `<span class="absolute top-0.5 right-1 text-sm select-none z-20 leading-none drop-shadow-xs pointer-events-none" title="신입 사원">😊</span>` : '';
         const supportBadge = isSupport ? `<span class="absolute top-0.5 left-1 text-[9px] bg-rose-600 text-white font-black px-1 rounded-xs select-none pointer-events-none z-20">지원</span>` : '';
-        const faintCloneText = isClone ? `<span class="absolute bottom-0.5 left-1.5 text-[13px] font-black text-slate-700/20 leading-none select-none pointer-events-none z-10">복</span>` : '';
+        const faintCloneText = isClone ? `<span class="absolute top-0.5 left-1.5 text-[13px] font-black text-slate-700/20 leading-none select-none pointer-events-none z-10">복</span>` : '';
         el.innerHTML = `
           ${supportBadge}
           ${faintCloneText}
