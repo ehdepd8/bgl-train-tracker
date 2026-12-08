@@ -2888,8 +2888,10 @@ if (activeBtn) activeBtn.classList.add('active');
       const badgeUnassigned = document.getElementById('badge-unassigned-count');
       if (badgeUnassigned) badgeUnassigned.textContent = `${unassignedStaff.length}명`;
 
+      const totalCount = driveCount + safeCount + dayCount;
+
       const statTotalEl = document.getElementById('stat-total-count');
-      if (statTotalEl) statTotalEl.textContent = workingStaff.length;
+      if (statTotalEl) statTotalEl.textContent = totalCount;
       const statDriveEl = document.getElementById('stat-drive-count');
       if (statDriveEl) statDriveEl.textContent = driveCount;
       const statSafeEl = document.getElementById('stat-safe-count');
