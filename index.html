@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
   <title>근무자 배치 현황판</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
@@ -3828,7 +3829,7 @@ if (activeBtn) activeBtn.classList.add('active');
       renderDepotMemoList();
     }
 
-    // 포털(DutyStatusView)에서 보내는 팀 전환 및 자동배치 신호 수신
+    // 포털(DutyStatusView)에서 보내는 팀 전환 및 자동배치, 화면 캡처 신호 수신
     window.addEventListener('message', async function(e) {
       if (!e || !e.data) return;
 
@@ -3851,6 +3852,30 @@ if (activeBtn) activeBtn.classList.add('active');
           }
         } catch (err) {
           alert('자동배치 통신 오류: ' + err.message);
+        }
+      }
+
+      if (e.data.type === 'CAPTURE_BOARD_IMAGE') {
+        try {
+          const zoomEl = document.getElementById('zoom-container');
+          const prevTransform = zoomEl ? zoomEl.style.transform : '';
+          if (zoomEl) zoomEl.style.transform = 'scale(1)';
+
+          const canvas = await html2canvas(document.body, {
+            scale: 2,
+            useCORS: true,
+            backgroundColor: '#f1f5f9',
+            x: 308,
+            y: 126,
+            width: 1240,
+            height: 718
+          });
+
+          if (zoomEl) zoomEl.style.transform = prevTransform;
+          const dataUrl = canvas.toDataURL('image/png');
+          window.parent.postMessage({ type: 'CAPTURE_BOARD_RESULT', success: true, dataUrl }, '*');
+        } catch (err) {
+          window.parent.postMessage({ type: 'CAPTURE_BOARD_RESULT', success: false, error: err.message }, '*');
         }
       }
     });
