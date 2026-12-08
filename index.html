@@ -3305,82 +3305,7 @@ if (activeBtn) activeBtn.classList.add('active');
         showToast(`${prefix}자동배치 완료! (근무 ${placedDutyCount}명, 휴무 ${placedLeaveCount}명)`);
       }
     }
-    // -------------------------------------------------------------
-    // ★ 시각 기반 자동배치 (08:00 주간팀 / 17:00 야간팀)
-    // -------------------------------------------------------------
-    const AUTO_SCHEDULE_SLOTS = [
-      { hour: 8, minute: 0, shift: '주', tag: '08' },
-      { hour: 17, minute: 0, shift: '야', tag: '17' }
-    ];
-
-    function formatDateYmd(dateObj) {
-      const y = dateObj.getFullYear();
-      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
-      const d = String(dateObj.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
-    }
-
-    async function runScheduledAutoArrange(slot, now = new Date()) {
-      const y = now.getFullYear();
-      const m = now.getMonth();
-      const d = now.getDate();
-      const dateStr = formatDateYmd(now);
-
-      const targetTeamNum = ['1', '2', '3', '4'].find(
-        num => getShiftType(y, m, d, num) === slot.shift
-      );
-
-      if (!targetTeamNum) {
-        return;
-      }
-
-      const execKey = `${dateStr}_${slot.tag}_${slot.shift}_team${targetTeamNum}`;
-      if (localStorage.getItem('bgl_last_auto_arrange_key') === execKey) {
-        return;
-      }
-
-      // 중복 호출 방지용 선점 기록
-      localStorage.setItem('bgl_last_auto_arrange_key', execKey);
-
-      const targetTeamKey = `team${targetTeamNum}`;
-      if (currentTeamKey !== targetTeamKey) {
-        switchTeam(targetTeamKey);
-      }
-
-      try {
-        const res = await fetch(`${GAS_DUTY_URL}?team=${targetTeamNum}&date=${dateStr}`);
-        const data = await res.json();
-        if (!data.success) {
-          throw new Error(data.message || '시트 데이터 읽기 실패');
-        }
-
-        // 자동배치는 대상 팀 기준으로 반영
-        const prevTeamKey = currentTeamKey;
-        currentTeamKey = targetTeamKey;
-        applyAutoArrangementWithSupportLogic(data, { isScheduled: true, slotTag: slot.tag });
-        currentTeamKey = prevTeamKey;
-
-        showToast(`[${slot.tag}:00 자동배치] ${targetTeamNum}팀(${slot.shift}간) 반영 완료`);
-      } catch (err) {
-        console.error('시간별 자동배치 오류:', err);
-        localStorage.removeItem('bgl_last_auto_arrange_key');
-      }
-    }
-
-    function checkScheduledAutoArrange(now = new Date()) {
-      const modal = document.getElementById('pin-auth-modal');
-      if (modal && modal.style.display !== 'none') return;
-
-      const curHour = now.getHours();
-      const curMin = now.getMinutes();
-
-      const matchedSlot = AUTO_SCHEDULE_SLOTS.find(
-        s => s.hour === curHour && s.minute === curMin
-      );
-      if (matchedSlot) {
-        runScheduledAutoArrange(matchedSlot, now);
-      }
-    }
+    
 
     function escapeHtml(text) {
       return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
@@ -3462,7 +3387,6 @@ if (activeBtn) activeBtn.classList.add('active');
       renderRideLogs();
       if (now.getSeconds() === 0) {
         updateCurrentWorkingTeamBadge();
-        checkScheduledAutoArrange(now);
       }
     }, 1000);
 
