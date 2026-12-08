@@ -3870,31 +3870,33 @@ if (activeBtn) activeBtn.classList.add('active');
             width: 1240,
             height: 750,
             onclone: (clonedDoc) => {
-              // 1. 네임카드 이름(.staff-name-text)이 아래로 처져 잘리는 현상 보정
+              // 1. 네임카드 이름(.staff-name-text) 위로 끌어올림
               clonedDoc.querySelectorAll('.staff-name-text').forEach(el => {
-                el.style.lineHeight = '1.2';
-                el.style.transform = 'translateY(-5px)';
+                el.style.position = 'relative';
+                el.style.top = '-7px';
               });
 
-              // 2. 역명 헤더(.station-header) 및 사전점검·휴무자·총원 배지 글자 처짐 보정
+              // 2. 역명 헤더(.station-header) 및 사전점검 글자 위로 끌어올림
               clonedDoc.querySelectorAll('.station-header > span').forEach(el => {
-                el.style.transform = 'translateY(-4px)';
-                el.style.display = 'inline-block';
+                el.style.position = 'relative';
+                el.style.top = '-5px';
               });
 
-              // 3. '지', '복' 좌측 상단 뱃지 글자 처짐 보정
+              // 3. '지', '복' 좌측 상단 뱃지 글자 보정
               clonedDoc.querySelectorAll('.nametag > span').forEach(el => {
-                el.style.lineHeight = '1.2';
-                el.style.paddingBottom = '2px';
+                el.style.position = 'relative';
+                el.style.top = '-2px';
               });
 
-              // 4. 하단 근무현황 요약 배지(총원·운행·고객·일근자·휴무) 글자 처짐 보정
+              // 4. 하단 근무현황 요약 배지(총원·운행·고객·일근자·휴무) 글자 보정
               clonedDoc.querySelectorAll('#stat-total-count, #stat-drive-count, #stat-safe-count, #stat-day-count, #badge-off-count').forEach(el => {
                 if (el.parentElement) {
-                  el.parentElement.style.lineHeight = '1.2';
-                  el.parentElement.style.paddingBottom = '3px';
+                  el.parentElement.style.position = 'relative';
+                  el.parentElement.style.paddingBottom = '5px';
                 }
               });
+            }
+          });
 
           if (zoomEl) zoomEl.style.transform = prevTransform;
           const dataUrl = canvas.toDataURL('image/png');
