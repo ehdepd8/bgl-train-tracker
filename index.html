@@ -725,7 +725,7 @@
 
     let selectedStaffIds = new Set();
     let staffClipboardArray = [];
-    let isCheckingAuth = false;
+    let staffClipboardSourceTeam = null;
 
     // 동적 그리드 조립
     function buildDynamicGrid(layout) {
@@ -2243,6 +2243,7 @@ if (activeBtn) activeBtn.classList.add('active');
       staffClipboardArray = currentStaffList
         .filter(s => selectedStaffIds.has(s.id))
         .map(s => JSON.parse(JSON.stringify(s)));
+      staffClipboardSourceTeam = currentTeamKey;
       showToast(`${staffClipboardArray.length}명 복사 완료! (다른 팀 탭에서 Ctrl+V로 붙여넣기 가능)`);
     }
 
@@ -2255,20 +2256,27 @@ if (activeBtn) activeBtn.classList.add('active');
         showToast('기지 화면에서는 붙여넣을 수 없습니다. 팀 탭을 선택하세요.');
         return;
       }
+      const isFromOtherTeam = Boolean(staffClipboardSourceTeam && staffClipboardSourceTeam !== currentTeamKey);
       const currentStaffList = teamsData[currentTeamKey].staff || [];
       let pastedCount = 0;
+
       staffClipboardArray.forEach((sourceStaff, index) => {
         const newStaff = JSON.parse(JSON.stringify(sourceStaff));
         newStaff.id = 'st-' + Date.now() + '-' + index + '-' + Math.floor(Math.random() * 100000);
         newStaff.location = '미배치';
-        newStaff.isSupport = true;
+        newStaff.isSupport = isFromOtherTeam;
         currentStaffList.push(newStaff);
         pastedCount++;
       });
+
       teamsData[currentTeamKey].staff = currentStaffList;
       render();
       syncCurrentTeamStaffToCloud();
-      showToast(`${pastedCount}명의 근무자가 [지원자]로 미배치함에 복사되었습니다.`);
+      showToast(
+        isFromOtherTeam
+          ? `${pastedCount}명의 근무자가 [지원자]로 미배치함에 복사되었습니다.`
+          : `${pastedCount}명의 근무자가 미배치함에 복사되었습니다.`
+      );
     }
 
     window.addEventListener('keydown', (e) => {
