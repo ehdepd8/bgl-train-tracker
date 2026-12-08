@@ -1043,7 +1043,7 @@
         const bundle = await callGasJsonp({ action: 'getAppBundle', pin: val });
         if (!bundle || !bundle.success) throw new Error("화면 레이아웃 수신 실패");
 
-        buildDynamicGrid(bundle.layoutConfig);
+        applyServerBundle(bundle);
         await firebase.auth().signInAnonymously();
         initRealtimeSync();
 
