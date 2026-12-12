@@ -923,7 +923,6 @@
       layout.section1.forEach(st => {
         html += `
           <div class="station-card bg-white border ${getBorderClass(st.theme)} rounded-md overflow-hidden flex flex-col shadow-xs" data-zone-id="${st.id}">
-            // layout.section1, layout.section2, layout.section3 반복문 안쪽
               <div class="station-header ${getHeaderClass(st.theme, st.name)}" data-station-name="${escapeHtml(st.name)}" data-station-code="${escapeHtml(st.code || '')}">
               <span class="font-black text-[26px] leading-tight tracking-tight">${st.name}</span>
               <div class="station-status-overlay"></div>
@@ -977,7 +976,6 @@
       layout.section2.forEach(st => {
         html += `
           <div class="station-card bg-white border ${getBorderClass(st.theme)} rounded-md overflow-hidden flex flex-col shadow-xs" data-zone-id="${st.id}">
-            // layout.section1, layout.section2, layout.section3 반복문 안쪽
             <div class="station-header ${getHeaderClass(st.theme, st.name)}" data-station-name="${escapeHtml(st.name)}" data-station-code="${escapeHtml(st.code || '')}">
               <span class="font-black text-[26px] leading-tight tracking-tight">${st.name}</span>
               <div class="station-status-overlay"></div>
@@ -1047,7 +1045,6 @@
       layout.section3.forEach(st => {
         html += `
           <div class="station-card bg-white border ${getBorderClass(st.theme)} rounded-md overflow-hidden flex flex-col shadow-xs" data-zone-id="${st.id}">
-            // layout.section1, layout.section2, layout.section3 반복문 안쪽
             <div class="station-header ${getHeaderClass(st.theme, st.name)}" data-station-name="${escapeHtml(st.name)}" data-station-code="${escapeHtml(st.code || '')}">
               <span class="font-black text-[26px] leading-tight tracking-tight">${st.name}</span>
               <div class="station-status-overlay"></div>
