@@ -53,8 +53,11 @@
     .train-issue-card { border: 2px solid #ef4444 !important; box-shadow: 0 0 8px rgba(239, 68, 68, 0.5) !important; animation: pulse-issue 1.4s infinite ease-in-out; }
     .station-card.is-issue { border: 2.5px solid #ef4444 !important; box-shadow: 0 0 10px rgba(239, 68, 68, 0.45) !important; animation: pulse-issue 1.4s infinite ease-in-out; }
     @keyframes pulse-issue { 0%, 100% { border-color: #ef4444; } 50% { border-color: #b91c1c; } }
-    .custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
-    .custom-scroll::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #64748b; border-radius: 4px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: #475569; }
+    #notice-memo-list { scrollbar-width: thin; scrollbar-color: #64748b #f1f5f9; }
     .team-tab-btn { transition: all 0.15s ease; color: #475569; position: relative; }
     .team-tab-btn.active {
       background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%) !important;
@@ -971,14 +974,14 @@
         `;
       });
 
-      // [1열 3~4행 병합]: 특이사항
+      // [1열 3~4행 병합]: 특이사항 (내부 스크롤바 고정)
       html += `
         <div class="row-span-2 h-full max-h-full station-card bg-amber-50/70 border-2 border-amber-400 rounded-md shadow-xs flex flex-col min-h-0 overflow-hidden">
           <div class="bg-amber-400 text-slate-900 text-xs font-black py-1 px-2.5 flex items-center justify-between border-b border-amber-500 shrink-0">
             <span class="flex items-center gap-1.5"><i class="fa-solid fa-triangle-exclamation text-amber-800"></i> 특이사항</span>
             <button onclick="clearNoticeMemo()" class="text-[9.5px] bg-amber-600 hover:bg-amber-700 px-1.5 py-0.2 rounded font-bold text-white transition shadow-2xs">전체삭제</button>
           </div>
-          <div id="notice-memo-list" class="custom-scroll flex-1 min-h-0 overflow-y-auto p-1.5 space-y-1 bg-white">
+          <div id="notice-memo-list" class="custom-scroll flex-1 min-h-0 overflow-y-scroll p-1.5 space-y-1 bg-white" style="max-height: 255px; scrollbar-gutter: stable;">
             <span class="text-[11px] text-slate-400 italic text-center block py-2">등록된 특이사항이 없습니다.</span>
           </div>
           <div class="p-1 border-t border-amber-200 bg-amber-50/60 flex gap-1 shrink-0">
