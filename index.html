@@ -976,7 +976,6 @@
       document.getElementById('zoom-container').classList.remove('hidden');
     }
 
-    // 화면 첫 로딩 검증
     async function checkAuthOnLoad() {
       const modal = document.getElementById('pin-auth-modal');
       const localVersion = localStorage.getItem('bgl_auth_version');
@@ -993,25 +992,29 @@
 
       try {
         const bundle = await callGasJsonp({ action: 'getAppBundle', pin: savedPin });
-        if (bundle && bundle.success && bundle.layoutConfig && bundle.firebaseConfig) {
-          applyServerBundle(bundle);
-          await firebase.auth().signInAnonymously();
-          initRealtimeSync();
-          render();
-          updateCurrentWorkingTeamBadge();
-          if (modal) modal.style.display = 'none';
-        } else {
+        if (!bundle || !bundle.success || !bundle.layoutConfig || !bundle.firebaseConfig) {
           throw new Error("번들 획득 실패");
         }
 
-        const data = await callGasJsonp({ action: 'auth', check_version: 'true' });
-        if (data && data.serverVersion && String(data.serverVersion) !== String(localVersion)) {
-          lockScreenManual();
-          showToast('보안 설정이 변경되어 다시 로그인이 필요합니다.');
+        applyServerBundle(bundle);
+        await firebase.auth().signInAnonymously();
+        initRealtimeSync();
+        render();
+        updateCurrentWorkingTeamBadge();
+        if (modal) modal.style.display = 'none';
+
+        try {
+          const data = await callGasJsonp({ action: 'auth', check_version: 'true' });
+          if (data && data.serverVersion && String(data.serverVersion) !== String(localVersion)) {
+            lockScreenManual();
+            showToast('보안 설정이 변경되어 다시 로그인이 필요합니다.');
+          }
+        } catch (verErr) {
+          console.warn("버전 확인 일시 실패 (기존 세션 유지):", verErr);
         }
       } catch (err) {
-        console.warn("자동 인증 실패 (수동 로그인 전환):", err);
-        lockScreenManual();
+        console.warn("초기 로딩 일시 오류 (PIN 유지, 모달만 표시):", err);
+        if (modal) modal.style.display = 'flex';
       }
     }
 
