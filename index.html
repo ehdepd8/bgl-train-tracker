@@ -822,7 +822,7 @@
         </div>
       `;
 
-     // 1행 2~9열: 1관리역
+      // 1행 2~9열: 1관리역
       layout.section1.forEach(st => {
         html += `
           <div class="station-card bg-white border ${getBorderClass(st.theme)} rounded-md overflow-hidden flex flex-col shadow-xs" data-zone-id="${st.id}">
@@ -860,8 +860,8 @@
         </div>
       `;
 
-      // 1행 2~9열: 2관리역
-      layout.section1.forEach(st => {
+      // 2행 2~9열: 2관리역
+      layout.section2.forEach(st => {
         html += `
           <div class="station-card bg-white border ${getBorderClass(st.theme)} rounded-md overflow-hidden flex flex-col shadow-xs" data-zone-id="${st.id}">
             <div class="station-header ${getHeaderClass(st.theme)}" data-station-name="${escapeHtml(st.name)}" data-station-code="${escapeHtml(st.code || '')}">
@@ -930,7 +930,7 @@
       `;
 
       // 3행 4~9열: 3관리역
-      layout.section1.forEach(st => {
+      layout.section3.forEach(st => {
         html += `
           <div class="station-card bg-white border ${getBorderClass(st.theme)} rounded-md overflow-hidden flex flex-col shadow-xs" data-zone-id="${st.id}">
             <div class="station-header ${getHeaderClass(st.theme)}" data-station-name="${escapeHtml(st.name)}" data-station-code="${escapeHtml(st.code || '')}">
@@ -1175,6 +1175,8 @@
     function switchTeam(teamKey) {
       currentTeamKey = teamKey;
       selectedStaffIds.clear();
+      hoverBubbleText = null;
+      hoverBubbleAnchorEl = null;
       removePhoneBubble();
       selectedDepotTrainNum = null;
 
@@ -2181,27 +2183,25 @@ if (activeBtn) activeBtn.classList.add('active');
       openTrainIssueModal(trainId);
     }
 
+    let hoverBubbleText = null;
+    let hoverBubbleAnchorEl = null;
+
     function removePhoneBubble() {
       const existing = document.getElementById('active-phone-bubble');
       if (existing) existing.remove();
     }
 
-    function renderSelectedPhoneBubble() {
+    function showTooltipAtElement(targetEl, text) {
       removePhoneBubble();
-      if (selectedStaffIds.size === 0 || currentTeamKey === 'depot') return;
+      if (!targetEl || !text) return;
 
-      const lastSelectedId = Array.from(selectedStaffIds).pop();
-      const staff = (teamsData[currentTeamKey]?.staff || []).find(s => s.id === lastSelectedId);
-      const cardEl = document.getElementById(lastSelectedId);
-      if (!staff || !cardEl || !staff.phone) return;
-
-      const rect = cardEl.getBoundingClientRect();
+      const rect = targetEl.getBoundingClientRect();
       if (rect.width === 0 && rect.height === 0) return;
 
       const bubble = document.createElement('div');
       bubble.id = 'active-phone-bubble';
       bubble.className = 'phone-tooltip-bubble';
-     bubble.textContent = staff.phone;
+      bubble.textContent = text;
 
       const showBelow = rect.top < 54;
       const centerX = Math.min(Math.max(rect.left + rect.width / 2, 75), window.innerWidth - 75);
@@ -2216,6 +2216,23 @@ if (activeBtn) activeBtn.classList.add('active');
       }
 
       document.body.appendChild(bubble);
+    }
+
+    function renderSelectedPhoneBubble() {
+      if (hoverBubbleText && hoverBubbleAnchorEl && document.body.contains(hoverBubbleAnchorEl)) {
+        showTooltipAtElement(hoverBubbleAnchorEl, hoverBubbleText);
+        return;
+      }
+
+      removePhoneBubble();
+      if (selectedStaffIds.size === 0 || currentTeamKey === 'depot') return;
+
+      const lastSelectedId = Array.from(selectedStaffIds).pop();
+      const staff = (teamsData[currentTeamKey]?.staff || []).find(s => s.id === lastSelectedId);
+      const cardEl = document.getElementById(lastSelectedId);
+      if (!staff || !cardEl || !staff.phone) return;
+
+      showTooltipAtElement(cardEl, staff.phone);
     }
 
     function buildNametagElement(staff) {
@@ -2251,6 +2268,21 @@ if (activeBtn) activeBtn.classList.add('active');
           <div class="staff-name-text font-black text-[22px] leading-none tracking-tight text-slate-950 w-full text-center">${staff.name}</div>
         `;
       }
+
+      el.addEventListener('mouseenter', () => {
+        if (!staff.phone || currentTeamKey === 'depot') return;
+        hoverBubbleText = staff.phone;
+        hoverBubbleAnchorEl = el;
+        showTooltipAtElement(el, staff.phone);
+      });
+
+      el.addEventListener('mouseleave', () => {
+        if (hoverBubbleAnchorEl === el) {
+          hoverBubbleText = null;
+          hoverBubbleAnchorEl = null;
+          renderSelectedPhoneBubble();
+        }
+      });
 
       el.oncontextmenu = (e) => { e.preventDefault(); openStaffActionMenu(staff); };
 
@@ -2757,6 +2789,24 @@ if (activeBtn) activeBtn.classList.add('active');
       isStationEventsAttached = true;
 
       document.querySelectorAll('.station-header').forEach(header => {
+        header.addEventListener('mouseenter', () => {
+          const code = header.getAttribute('data-station-code');
+          if (!code) return;
+          const stName = header.getAttribute('data-station-name') || '';
+          const label = stName ? `${stName} · ${code}` : code;
+          hoverBubbleText = label;
+          hoverBubbleAnchorEl = header;
+          showTooltipAtElement(header, label);
+        });
+
+        header.addEventListener('mouseleave', () => {
+          if (hoverBubbleAnchorEl === header) {
+            hoverBubbleText = null;
+            hoverBubbleAnchorEl = null;
+            renderSelectedPhoneBubble();
+          }
+        });
+
         header.onclick = (e) => {
           e.stopPropagation();
           const card = header.closest('.station-card');
@@ -3462,6 +3512,8 @@ if (activeBtn) activeBtn.classList.add('active');
 
     function clearSelection() {
       selectedStaffIds.clear();
+      hoverBubbleText = null;
+      hoverBubbleAnchorEl = null;
       removePhoneBubble();
       renderStaffAndStations();
       updateMobileActionBar();
