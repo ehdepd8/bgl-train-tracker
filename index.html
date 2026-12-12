@@ -177,7 +177,7 @@
       box-shadow: 0 0 0 2px #6366f1, 0 2px 5px rgba(79, 70, 229, 0.35) !important;
     }
 
-    /* 클릭 시 카드 위에 툭 튀어나오는 전화번호 말풍선 */
+    /* 마우스 호버 / 선택 시 카드·헤더 위에 뜨는 말풍선 */
     .phone-tooltip-bubble {
       position: fixed;
       transform: translate(-50%, -100%);
@@ -822,13 +822,12 @@
         </div>
       `;
 
-      // 1행 2~9열: 1관리역
+     // 1행 2~9열: 1관리역
       layout.section1.forEach(st => {
         html += `
           <div class="station-card bg-white border ${getBorderClass(st.theme)} rounded-md overflow-hidden flex flex-col shadow-xs" data-zone-id="${st.id}">
-            <div class="station-header ${getHeaderClass(st.theme)}">
+            <div class="station-header ${getHeaderClass(st.theme)}" data-station-name="${escapeHtml(st.name)}" data-station-code="${escapeHtml(st.code || '')}">
               <span class="font-black text-[22px] leading-tight tracking-tight">${st.name}</span>
-              ${st.code ? `<span class="font-mono text-xs font-semibold ${getCodeClass(st.theme)} ml-1">${st.code}</span>` : ''}
               <div class="station-status-overlay"></div>
             </div>
             <div class="station-dropzone station-slot-height bg-white"></div>
@@ -861,13 +860,12 @@
         </div>
       `;
 
-      // 2행 2~9열: 2관리역
-      layout.section2.forEach(st => {
+      // 1행 2~9열: 2관리역
+      layout.section1.forEach(st => {
         html += `
           <div class="station-card bg-white border ${getBorderClass(st.theme)} rounded-md overflow-hidden flex flex-col shadow-xs" data-zone-id="${st.id}">
-            <div class="station-header ${getHeaderClass(st.theme)}">
+            <div class="station-header ${getHeaderClass(st.theme)}" data-station-name="${escapeHtml(st.name)}" data-station-code="${escapeHtml(st.code || '')}">
               <span class="font-black text-[22px] leading-tight tracking-tight">${st.name}</span>
-              ${st.code ? `<span class="font-mono text-xs font-semibold ${getCodeClass(st.theme)} ml-1">${st.code}</span>` : ''}
               <div class="station-status-overlay"></div>
             </div>
             <div class="station-dropzone station-slot-height bg-white"></div>
@@ -932,12 +930,11 @@
       `;
 
       // 3행 4~9열: 3관리역
-      layout.section3.forEach(st => {
+      layout.section1.forEach(st => {
         html += `
           <div class="station-card bg-white border ${getBorderClass(st.theme)} rounded-md overflow-hidden flex flex-col shadow-xs" data-zone-id="${st.id}">
-            <div class="station-header ${getHeaderClass(st.theme)}">
+            <div class="station-header ${getHeaderClass(st.theme)}" data-station-name="${escapeHtml(st.name)}" data-station-code="${escapeHtml(st.code || '')}">
               <span class="font-black text-[22px] leading-tight tracking-tight">${st.name}</span>
-              ${st.code ? `<span class="font-mono text-xs font-semibold ${getCodeClass(st.theme)} ml-1">${st.code}</span>` : ''}
               <div class="station-status-overlay"></div>
             </div>
             <div class="station-dropzone station-slot-height bg-white"></div>
