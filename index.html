@@ -37,6 +37,8 @@
     .unassigned-double-dropzone { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; align-content: flex-start !important; gap: 6px !important; padding: 6px !important; overflow-y: auto !important; }
     .unassigned-double-dropzone .nametag { width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; opacity: 0.55 !important; filter: saturate(0.4) grayscale(30%) !important; box-shadow: none !important; isolation: isolate !important; overflow: hidden !important; }
     .unassigned-double-dropzone .nametag:hover { opacity: 0.95 !important; filter: saturate(1) grayscale(0%) !important; z-index: 10 !important; }
+    .circular-roster-dropzone { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; align-content: flex-start !important; gap: 6px !important; padding: 6px !important; overflow-y: auto !important; }
+    .circular-roster-dropzone .nametag { width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; }
     .unassigned-box-muted { background-color: #f1f5f9 !important; border: 2px dashed #cbd5e1 !important; transition: border-color 0.2s ease; }
     .unassigned-box-muted:hover { border-color: #94a3b8 !important; }
     .drag-hover { background-color: #e0f2fe !important; outline: 2px dashed #0284c7 !important; outline-offset: -2px; }
@@ -640,6 +642,87 @@
     const GAS_AUTH_URL = "https://script.google.com/macros/s/AKfycbxc49MbcjtuiID2yqM0cIny4IYw-27zLxRQNvS0zFumLQYJqOSY3vGlo30KK2dL0u6J/exec";
     const GAS_DUTY_URL = "https://script.google.com/macros/s/AKfycbz9DsugBS_GpCJ7gVQU4pLwweK-scbvl9gaLZ871PBuifKpMmuJ6pu8fHr6oFVsZKH2BQ/exec";
 
+    // 부산김해경전철 실제 노선 순서 (사상 9601 -> 가야대 9621)
+    const BGL_LINE_STATIONS = [
+      '사상', '괘법', '서부산', '김해공항', '덕두', '등구', '대저',
+      '평강', '대사', '불암', '지내', '김해대학', '인제대', '김해시청',
+      '부원', '봉황', '수로왕릉', '박물관', '연지공원', '장신대', '가야대'
+    ];
+
+    function getStationLineOrder(zoneOrName) {
+      const clean = (zoneOrName || '').split(' ')[0].trim();
+      const idx = BGL_LINE_STATIONS.indexOf(clean);
+      return idx === -1 ? 999 : idx;
+    }
+
+    function formatCircularRangeTitle() {
+      const circularItems = (sharedStationIssues || []).filter(item => item && item.detail === '순환승차');
+      if (circularItems.length === 0) return '';
+
+      const uniqueNames = Array.from(new Set(circularItems.map(item => (item.station || '').split(' ')[0].trim()).filter(Boolean)));
+      uniqueNames.sort((a, b) => getStationLineOrder(a) - getStationLineOrder(b));
+
+      if (uniqueNames.length === 1) {
+        return `순환승차 탑승 명단(${uniqueNames[0]})`;
+      }
+      return `순환승차 탑승 명단(${uniqueNames[0]}~${uniqueNames[uniqueNames.length - 1]})`;
+    }
+
+    function updateCircularRosterPanel() {
+      const rosterCard = document.getElementById('circular-roster-card');
+      const titleEl = document.getElementById('circular-roster-title');
+      const unassignedCard = document.getElementById('unassigned-panel-card');
+      if (!rosterCard || !titleEl) return;
+
+      const circularTitle = formatCircularRangeTitle();
+      if (circularTitle) {
+        titleEl.textContent = circularTitle;
+        rosterCard.classList.remove('hidden');
+        rosterCard.classList.add('flex');
+        if (unassignedCard) unassignedCard.classList.add('flex-1', 'min-h-0');
+      } else {
+        rosterCard.classList.add('hidden');
+        rosterCard.classList.remove('flex');
+      }
+    }
+
+    function releaseCircularRosterStaffToUnassigned() {
+      let totalMoved = 0;
+      const movedNamesAll = [];
+
+      ['team1', 'team2', 'team3', 'team4'].forEach(tKey => {
+        const list = (teamsData[tKey] && Array.isArray(teamsData[tKey].staff)) ? teamsData[tKey].staff : [];
+        let changed = false;
+        list.forEach(s => {
+          if (s.location === '순환승차') {
+            s.location = '미배치';
+            changed = true;
+            totalMoved++;
+            if (tKey === currentTeamKey) movedNamesAll.push(s.name);
+          }
+        });
+        if (changed) {
+          localStorage.setItem(`bgl_staff_${tKey}`, JSON.stringify(list));
+          if (rootDbRef) {
+            rootDbRef.child(tKey).child('staff').set(list);
+          }
+        }
+      });
+
+      if (totalMoved > 0) {
+        const now = new Date();
+        const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        const namesLabel = movedNamesAll.length > 0 ? ` (${movedNamesAll.join(', ')})` : '';
+        const memoLine = `[${timeStr} 순환승차 종료 · 탑승 명단 ${totalMoved}명 미배치함 이동${namesLabel}]`;
+
+        sharedNoticeMemo = (sharedNoticeMemo && sharedNoticeMemo.trim().length > 0)
+          ? (memoLine + '\n' + sharedNoticeMemo.trim())
+          : memoLine;
+      }
+
+      return totalMoved;
+    }
+
     // -------------------------------------------------------------
     // [보안 잠금 설정] 5회 실패 시 5분간 입력 잠금
     // -------------------------------------------------------------
@@ -835,15 +918,30 @@
         `;
       });
 
-      // 10열 1~4행 병합: 미배치
+      // 10열 1~4행 병합: 순환승차 발생 시 상단 [순환승차 탑승 명단(구간)] + 하단 [미배치] 2단 분할
       html += `
-        <div class="row-span-4 station-card unassigned-box-muted rounded-md overflow-hidden flex flex-col shadow-xs" data-zone-id="미배치">
-          <div class="bg-slate-400 text-white text-xs font-black py-1.5 px-2.5 flex items-center justify-between border-b border-slate-300 shrink-0">
-            <span class="flex items-center gap-1.5"><i class="fa-solid fa-boxes-stacked text-slate-200"></i> 미배치 (대기함)</span>
-            <span id="badge-unassigned-count" class="bg-slate-600 text-white text-[10px] px-2 py-0.5 rounded-full font-bold">0명</span>
+        <div class="row-span-4 flex flex-col gap-[5px] min-h-0">
+          <!-- 상단: 순환승차 탑승 명단 (순환승차 발생 시에만 노출) -->
+          <div id="circular-roster-card" class="hidden flex-1 min-h-0 station-card bg-orange-50/70 border-2 border-orange-500 rounded-md overflow-hidden flex-col shadow-xs" data-zone-id="순환승차">
+            <div class="bg-orange-600 text-white text-xs font-black py-1.5 px-2 flex items-center justify-between border-b border-orange-700 shrink-0 gap-1">
+              <span class="flex items-center gap-1 min-w-0">
+                <i class="fa-solid fa-rotate text-orange-100 shrink-0"></i>
+                <span id="circular-roster-title" class="truncate">순환승차 탑승 명단</span>
+              </span>
+              <span id="badge-circular-count" class="bg-orange-800 text-white text-[10px] px-1.5 py-0.5 rounded-full font-bold shrink-0">0명</span>
+            </div>
+            <div class="station-dropzone circular-roster-dropzone custom-scroll flex-1 bg-white/95"></div>
           </div>
-          <div class="text-[10px] text-slate-400 text-center py-0.5 bg-slate-100/70 border-b border-slate-200 font-semibold select-none">대기 네임택 보관 (좌우 2열)</div>
-          <div class="station-dropzone unassigned-double-dropzone custom-scroll flex-1 bg-slate-100/60"></div>
+
+          <!-- 하단(평상시 전체): 미배치 (대기함) -->
+          <div id="unassigned-panel-card" class="flex-1 min-h-0 station-card unassigned-box-muted rounded-md overflow-hidden flex flex-col shadow-xs" data-zone-id="미배치">
+            <div class="bg-slate-400 text-white text-xs font-black py-1.5 px-2.5 flex items-center justify-between border-b border-slate-300 shrink-0">
+              <span class="flex items-center gap-1.5"><i class="fa-solid fa-boxes-stacked text-slate-200"></i> 미배치 (대기함)</span>
+              <span id="badge-unassigned-count" class="bg-slate-600 text-white text-[10px] px-2 py-0.5 rounded-full font-bold">0명</span>
+            </div>
+            <div class="text-[10px] text-slate-400 text-center py-0.5 bg-slate-100/70 border-b border-slate-200 font-semibold select-none">대기 네임택 보관 (좌우 2열)</div>
+            <div class="station-dropzone unassigned-double-dropzone custom-scroll flex-1 bg-slate-100/60"></div>
+          </div>
         </div>
       `;
 
@@ -1640,8 +1738,9 @@ if (activeBtn) activeBtn.classList.add('active');
       return Array.from(document.querySelectorAll('#main-grid .station-card[data-zone-id]'))
         .filter(c => {
           const z = c.getAttribute('data-zone-id');
-          return z && !['승무현황', '미배치', '휴무자', '본사'].includes(z);
-        });
+          return z && !['승무현황', '미배치', '순환승차', '휴무자', '본사'].includes(z);
+        })
+        .sort((a, b) => getStationLineOrder(a.getAttribute('data-zone-id')) - getStationLineOrder(b.getAttribute('data-zone-id')));
     }
 
     function updateStationSelectionUI() {
@@ -1738,8 +1837,9 @@ if (activeBtn) activeBtn.classList.add('active');
     function toggleStationsIssueBatch(zoneIds) {
       const hasAnyIssue = zoneIds.some(z => sharedStationIssues.some(item => item.station === z));
       if (hasAnyIssue) {
+        const sortedTargets = [...zoneIds].sort((a, b) => getStationLineOrder(a) - getStationLineOrder(b));
         const clearedNames = [];
-        zoneIds.forEach(z => {
+        sortedTargets.forEach(z => {
           const idx = sharedStationIssues.findIndex(item => item.station === z);
           if (idx > -1) {
             sharedStationIssues.splice(idx, 1);
@@ -1758,6 +1858,12 @@ if (activeBtn) activeBtn.classList.add('active');
           ? (autoMemoText + '\n' + sharedNoticeMemo.trim())
           : autoMemoText;
 
+        const hasRemainingCircular = sharedStationIssues.some(item => item && item.detail === '순환승차');
+        let releasedCount = 0;
+        if (!hasRemainingCircular) {
+          releasedCount = releaseCircularRosterStaffToUnassigned();
+        }
+
         selectedStationIds.clear();
         lastStationAnchorId = null;
         renderStaffAndStations();
@@ -1765,7 +1871,12 @@ if (activeBtn) activeBtn.classList.add('active');
         renderNoticeMemoList();
         syncFacilityStatusToCloud();
         resyncStationOverlayAnimations();
-        showToast(`${label} 해제 완료 (특이사항 자동기록)`);
+
+        if (releasedCount > 0) {
+          showToast(`${label} 해제 완료 · 순환승차 인원 ${releasedCount}명 미배치함으로 이동되었습니다.`);
+        } else {
+          showToast(`${label} 해제 완료 (특이사항 자동기록)`);
+        }
       } else {
         openIssueModal(zoneIds);
       }
@@ -1778,7 +1889,8 @@ if (activeBtn) activeBtn.classList.add('active');
     let isPsdAll = false;
 
     function openIssueModal(zoneIds) {
-      currentModalZoneIds = Array.isArray(zoneIds) ? zoneIds : [zoneIds];
+      const rawList = Array.isArray(zoneIds) ? zoneIds : [zoneIds];
+      currentModalZoneIds = [...rawList].sort((a, b) => getStationLineOrder(a) - getStationLineOrder(b));
       selectedIssueType = null;
       selectedPsdLine = '상선';
       selectedPsdDoors = [];
@@ -1889,7 +2001,8 @@ if (activeBtn) activeBtn.classList.add('active');
     }
 
     function applyIssueFinal(zoneIds, detailText) {
-      const targetList = Array.isArray(zoneIds) ? zoneIds : [zoneIds];
+      const rawList = Array.isArray(zoneIds) ? zoneIds : [zoneIds];
+      const targetList = [...rawList].sort((a, b) => getStationLineOrder(a) - getStationLineOrder(b));
       const appliedNames = [];
 
       targetList.forEach(zId => {
@@ -2596,10 +2709,11 @@ if (activeBtn) activeBtn.classList.add('active');
     function populateEditLocationOptions(currentLoc) {
       const sel = document.getElementById('edit-location');
       if (!sel) return;
-      let opts = `<optgroup label="기본 대기"><option value="미배치">미배치 (대기함)</option></optgroup><optgroup label="역사">`;
+      const hasCircular = (sharedStationIssues || []).some(item => item && item.detail === '순환승차');
+      let opts = `<optgroup label="기본 대기"><option value="미배치">미배치 (대기함)</option>${hasCircular ? `<option value="순환승차">${escapeHtml(formatCircularRangeTitle())}</option>` : ''}</optgroup><optgroup label="역사">`;
       document.querySelectorAll('.station-card').forEach(c => {
         const id = c.getAttribute('data-zone-id');
-        if (id && !id.startsWith('train-') && id !== '휴무자' && id !== '미배치' && id !== '승무현황') {
+        if (id && !id.startsWith('train-') && id !== '휴무자' && id !== '미배치' && id !== '순환승차' && id !== '승무현황') {
           opts += `<option value="${id}">${id}</option>`;
         }
       });
@@ -2641,8 +2755,8 @@ if (activeBtn) activeBtn.classList.add('active');
     }
 
     function renderStaffAndStations() {
+      updateCircularRosterPanel();
       document.querySelectorAll('.station-dropzone').forEach(dz => dz.innerHTML = '');
-
       document.querySelectorAll('.station-card').forEach(card => {
         const zoneId = card.getAttribute('data-zone-id');
         if (!zoneId) return;
@@ -2700,7 +2814,7 @@ if (activeBtn) activeBtn.classList.add('active');
           return;
         }
 
-        if (zoneId === '미배치' || zoneId === '휴무자' || zoneId === '본사') {
+        if (zoneId === '미배치' || zoneId === '순환승차' || zoneId === '휴무자' || zoneId === '본사') {
           dropzone.classList.remove('count-1', 'count-2', 'count-3', 'count-many');
           return;
         }
@@ -2711,7 +2825,7 @@ if (activeBtn) activeBtn.classList.add('active');
         else if (staffList.length === 3) dropzone.classList.add('count-3');
         else if (staffList.length > 3) dropzone.classList.add('count-many');
 
-        if (staffList.length === 0 && zoneId !== '휴무자' && zoneId !== '본사' && zoneId !== '미배치' && zoneId !== '승무현황') {
+        if (staffList.length === 0 && zoneId !== '휴무자' && zoneId !== '본사' && zoneId !== '미배치' && zoneId !== '순환승차' && zoneId !== '승무현황') {
           dropzone.innerHTML = `<div class="m-auto text-sm font-black text-slate-300 tracking-widest select-none">무 인</div>`;
         }
       });
@@ -2835,7 +2949,8 @@ if (activeBtn) activeBtn.classList.add('active');
             });
             if (movedCount > 0) {
               clearSelection(); render(); syncCurrentTeamStaffToCloud();
-              showToast(`${movedCount}명이 [${targetZone}]으로 이동되었습니다.`);
+              const label = targetZone === '순환승차' ? formatCircularRangeTitle() : targetZone;
+              showToast(`${movedCount}명이 [${label}]으로 이동되었습니다.`);
             }
           }
         };
@@ -2988,15 +3103,17 @@ if (activeBtn) activeBtn.classList.add('active');
       const offStaff = currentStaff.filter(s => s.location === '휴무자');
       const hqStaff = currentStaff.filter(s => s.location === '본사');
       const unassignedStaff = currentStaff.filter(s => s.location === '미배치');
+      const circularRosterStaff = currentStaff.filter(s => s.location === '순환승차');
       const workingStaff = currentStaff.filter(s => s.location !== '휴무자' && s.location !== '미배치');
 
       const safeCount = workingStaff.filter(s => s.color === 'safe_guard' || s.color === 'amber').length;
       const dayCount = workingStaff.filter(s => s.color === 'purple').length;
       let driveCount = workingStaff.filter(s => !['safe_guard', 'amber', 'purple'].includes(s.color)).length;
 
-      // 구역별(위/아래 2명 교대 등) 운행 인원 보정: 일근자 동반근무가 아닌 2명 이상 배치는 1명분으로 집계
+      // 구역별(위/아래 2명 교대 등) 운행 인원 보정: 순환승차 탑승 명단은 다수 인원 칸이므로 제외
       const byZone = new Map();
       workingStaff.forEach(s => {
+        if (s.location === '순환승차') return;
         if (!byZone.has(s.location)) byZone.set(s.location, []);
         byZone.get(s.location).push(s);
       });
@@ -3017,6 +3134,8 @@ if (activeBtn) activeBtn.classList.add('active');
       if (badgeHq) badgeHq.textContent = `${hqStaff.length}명`;
       const badgeUnassigned = document.getElementById('badge-unassigned-count');
       if (badgeUnassigned) badgeUnassigned.textContent = `${unassignedStaff.length}명`;
+      const badgeCircular = document.getElementById('badge-circular-count');
+      if (badgeCircular) badgeCircular.textContent = `${circularRosterStaff.length}명`;
 
       const totalCount = driveCount + safeCount + dayCount;
 
@@ -3052,10 +3171,11 @@ if (activeBtn) activeBtn.classList.add('active');
     function populateLocationOptions() {
       const sel = document.getElementById('input-location');
       if (!sel) return;
-      let opts = `<optgroup label="기본 대기"><option value="미배치" selected>미배치 (대기함)</option></optgroup><optgroup label="역사">`;
+      const hasCircular = (sharedStationIssues || []).some(item => item && item.detail === '순환승차');
+      let opts = `<optgroup label="기본 대기"><option value="미배치" selected>미배치 (대기함)</option>${hasCircular ? `<option value="순환승차">${escapeHtml(formatCircularRangeTitle())}</option>` : ''}</optgroup><optgroup label="역사">`;
       document.querySelectorAll('.station-card').forEach(c => {
         const id = c.getAttribute('data-zone-id');
-        if (id && !id.startsWith('train-') && id !== '휴무자' && id !== '미배치' && id !== '승무현황') {
+        if (id && !id.startsWith('train-') && id !== '휴무자' && id !== '미배치' && id !== '순환승차' && id !== '승무현황') {
           opts += `<option value="${id}">${id}</option>`;
         }
       });
@@ -3375,7 +3495,7 @@ if (activeBtn) activeBtn.classList.add('active');
 
       const validZoneIds = Array.from(document.querySelectorAll('.station-card'))
         .map(c => c.getAttribute('data-zone-id'))
-        .filter(id => id && !id.startsWith('train-') && id !== '휴무자' && id !== '미배치' && id !== '승무현황');
+        .filter(id => id && !id.startsWith('train-') && id !== '휴무자' && id !== '미배치' && id !== '순환승차' && id !== '승무현황');
 
       let placedDutyCount = 0;
       for (const [stName, names] of normalizedStationEntries) {
