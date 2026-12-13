@@ -804,6 +804,7 @@
         for (const key in params) {
           queryArr.push(encodeURIComponent(key) + '=' + encodeURIComponent(params[key]));
         }
+        queryArr.push('_t=' + Date.now());
         queryArr.push('callback=' + callbackName);
 
         const script = document.createElement('script');
