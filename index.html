@@ -3132,19 +3132,19 @@ if (activeBtn) activeBtn.classList.add('active');
 
         return `
           <div class="px-1.5 py-1 rounded text-[11px] font-bold border grid grid-cols-[auto_1fr_14px] items-center gap-1.5 ${isRiding ? 'bg-sky-50 border-sky-300 text-sky-950 shadow-2xs' : 'bg-slate-50 border-slate-200 text-slate-700'}">
-            <!-- 좌측: 편성 · 이름 · 날짜 (두 줄의 세로 가운데 배치) -->
+            <!-- 좌측: 편성 · 이름 · 날짜 · 현재 탑승시간 (위아래 중간 라인) -->
             <div class="flex items-center gap-1 min-w-0">
               <span class="bg-indigo-600 text-white font-black text-[9.5px] text-center px-1 py-0.5 rounded leading-tight shrink-0">${escapeHtml(String(l.trainNum))}편성</span>
-              <span class="truncate font-black text-slate-900 leading-tight">${escapeHtml(l.staffName || '')}</span>
+              <span class="truncate max-w-[54px] font-black text-slate-900 leading-tight">${escapeHtml(l.staffName || '')}</span>
               <span class="font-mono text-[10px] font-extrabold text-slate-500 leading-tight shrink-0">${escapeHtml(logDate)}</span>
+              ${isRiding && durationText
+                ? `<span class="bg-emerald-100 text-emerald-800 border border-emerald-300 text-[9px] font-extrabold px-1.5 py-0.2 rounded-full leading-tight shrink-0 animate-pulse">${escapeHtml(durationText)}</span>`
+                : ''}
             </div>
 
-            <!-- 우측: 1줄 시간·탑승시간 / 2줄 출발역→도착역 -->
+            <!-- 우측: 1줄 시각 / 2줄 출발역→도착역 -->
             <div class="flex flex-col gap-0.5 min-w-0 text-right">
-              <div class="text-[10.5px] leading-tight flex items-center justify-end gap-1 min-w-0">
-                ${isRiding && durationText
-                  ? `<span class="bg-emerald-100 text-emerald-800 border border-emerald-300 text-[9px] font-extrabold px-1.5 py-0.2 rounded-full shrink-0 animate-pulse">${escapeHtml(durationText)}</span>`
-                  : ''}
+              <div class="text-[10.5px] leading-tight flex items-center justify-end gap-0.5 min-w-0">
                 <span class="font-mono text-indigo-700 font-semibold shrink-0">${escapeHtml(l.startTime || '-')}</span>
                 <span class="text-slate-400 font-mono shrink-0">~</span>
                 ${isRiding
