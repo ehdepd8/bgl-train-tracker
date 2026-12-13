@@ -3023,21 +3023,65 @@ if (activeBtn) activeBtn.classList.add('active');
       showToast(`${sourceStaff.name} 근무자 순서가 변경되었습니다.`);
     }
 
+    function formatZoneLabelForLog(zoneId) {
+      if (!zoneId) return '-';
+      if (zoneId.startsWith('train-')) return '열차환승';
+      if (zoneId.startsWith('사전점검-')) return `사전점검(${zoneId.replace('사전점검-', '').trim()})`;
+      return zoneId.replace(/\s*\[[^\]]*\]/g, '').trim() || zoneId;
+    }
+
+    function formatMonthDayFromMs(ms) {
+      if (!ms) return '';
+      const d = new Date(ms);
+      if (isNaN(d.getTime())) return '';
+      return `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`;
+    }
+
     function handleRideLogging(staffName, prevLoc, newLoc) {
       const now = new Date();
       const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const dateStr = `${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')}`;
       const currentRideLogs = teamsData[currentTeamKey].rideLogs || [];
 
       if (prevLoc && prevLoc.startsWith('train-')) {
         const trainNum = prevLoc.replace('train-', '');
+        const dropStation = formatZoneLabelForLog(newLoc);
         const activeLog = currentRideLogs.find(l => l.staffName === staffName && l.trainNum === trainNum && !l.endTime);
-        if (activeLog) activeLog.endTime = timeStr;
-        else currentRideLogs.unshift({ id: 'log-' + Date.now(), staffName, trainNum, startTime: '-', endTime: timeStr, startTimestamp: null });
+        if (activeLog) {
+          activeLog.endTime = timeStr;
+          activeLog.endDateStr = dateStr;
+          activeLog.dropStation = dropStation;
+        } else {
+          currentRideLogs.unshift({
+            id: 'log-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            staffName,
+            trainNum,
+            boardStation: '-',
+            dropStation,
+            dateStr,
+            endDateStr: dateStr,
+            startTime: '-',
+            endTime: timeStr,
+            startTimestamp: null
+          });
+        }
       }
 
       if (newLoc && newLoc.startsWith('train-')) {
         const trainNum = newLoc.replace('train-', '');
-        currentRideLogs.unshift({ id: 'log-' + Date.now(), staffName, trainNum, startTime: timeStr, endTime: null, startTimestamp: now.getTime() });
+        const boardStation = formatZoneLabelForLog(prevLoc);
+        currentRideLogs.unshift({
+          id: 'log-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          staffName,
+          trainNum,
+          boardStation,
+          dropStation: '',
+          dateStr,
+          endDateStr: '',
+          startTime: timeStr,
+          endTime: null,
+          startTimestamp: now.getTime()
+        });
       }
 
       teamsData[currentTeamKey].rideLogs = currentRideLogs.slice(0, 30);
@@ -3075,24 +3119,38 @@ if (activeBtn) activeBtn.classList.add('active');
         return (b.startTimestamp || 0) - (a.startTimestamp || 0);
       });
 
-      const currentSignature = sortedRideLogs.map(l => `${l.id}_${l.endTime || 'riding'}`).join('|');
+      const currentSignature = sortedRideLogs.map(l => `${l.id}_${l.endTime || 'riding'}_${l.boardStation || ''}_${l.dropStation || ''}`).join('|');
       const isStatusChanged = (lastRideLogsSignature !== '' && lastRideLogsSignature !== currentSignature);
       const prevScrollTop = container.scrollTop;
 
       container.innerHTML = sortedRideLogs.map(l => {
         const isRiding = !l.endTime;
         const durationText = isRiding ? getElapsedDurationText(l.startTimestamp, l.startTime) : '';
+        const logDate = l.dateStr || formatMonthDayFromMs(l.startTimestamp) || '-';
+        const boardText = l.boardStation || '-';
+        const dropText = isRiding ? '탑승중' : (l.dropStation || '-');
+
         return `
-          <div class="grid grid-cols-[44px_48px_auto_1fr_16px] items-center gap-1.5 px-1.5 py-1 rounded text-[11px] font-bold leading-normal border ${isRiding ? 'bg-sky-50 border-sky-300 text-sky-950 shadow-2xs' : 'bg-slate-50 border-slate-200 text-slate-700'}">
-            <span class="bg-indigo-600 text-white font-black text-[9.5px] text-center py-0.5 rounded leading-tight shrink-0">${l.trainNum}편성</span>
-            <span class="truncate font-black text-slate-900 leading-normal shrink-0">${l.staffName}</span>
-            <div class="flex items-center justify-start shrink-0">${isRiding && durationText ? `<span class="bg-emerald-100 text-emerald-800 border border-emerald-300 text-[9.5px] font-extrabold px-1.5 py-0.2 rounded-full leading-tight animate-pulse">${durationText}</span>` : ''}</div>
-            <div class="text-[11px] text-right truncate leading-normal flex items-center justify-end gap-1">
-              <span class="font-mono text-indigo-700 font-semibold">${l.startTime}</span>
-              <span class="text-slate-400 font-mono">~</span>
-              ${isRiding ? `<span class="bg-emerald-100 text-emerald-800 border border-emerald-300 px-1 py-0.2 rounded text-[10px] font-black tracking-tight">탑승중</span>` : `<span class="font-mono text-slate-600 font-semibold">${l.endTime}</span>`}
+          <div class="px-1.5 py-1 rounded text-[11px] font-bold border flex flex-col gap-0.5 ${isRiding ? 'bg-sky-50 border-sky-300 text-sky-950 shadow-2xs' : 'bg-slate-50 border-slate-200 text-slate-700'}">
+            <div class="grid grid-cols-[42px_auto_38px_1fr_14px] items-center gap-1 leading-tight">
+              <span class="bg-indigo-600 text-white font-black text-[9.5px] text-center py-0.5 rounded shrink-0">${escapeHtml(String(l.trainNum))}편성</span>
+              <span class="truncate font-black text-slate-900">${escapeHtml(l.staffName || '')}</span>
+              <span class="font-mono text-[10px] font-extrabold text-slate-500 text-center shrink-0">${escapeHtml(logDate)}</span>
+              <div class="text-[10.5px] text-right truncate flex items-center justify-end gap-0.5">
+                <span class="font-mono text-indigo-700 font-semibold">${escapeHtml(l.startTime || '-')}</span>
+                <span class="text-slate-400 font-mono">~</span>
+                ${isRiding
+                  ? `<span class="bg-emerald-100 text-emerald-800 border border-emerald-300 px-1 py-0.2 rounded text-[9.5px] font-black">탑승중</span>`
+                  : `<span class="font-mono text-slate-600 font-semibold">${escapeHtml(l.endTime)}</span>`}
+              </div>
+              <button onclick="deleteRideLogItem('${l.id}')" class="text-slate-400 hover:text-rose-600 text-[11px] font-black text-center transition flex items-center justify-center" title="삭제"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <button onclick="deleteRideLogItem('${l.id}')" class="text-slate-400 hover:text-rose-600 text-[11px] font-black text-center transition flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            <div class="flex items-center justify-between gap-1 text-[10px] leading-tight pt-0.5 border-t border-slate-200/70">
+              <span class="truncate font-extrabold ${isRiding ? 'text-sky-900' : 'text-slate-600'}">
+                ${escapeHtml(boardText)} <span class="text-slate-400">→</span> <span class="${isRiding ? 'text-emerald-700 font-black' : 'text-slate-800 font-black'}">${escapeHtml(dropText)}</span>
+              </span>
+              ${isRiding && durationText ? `<span class="bg-emerald-100 text-emerald-800 border border-emerald-300 text-[9px] font-extrabold px-1.5 py-0.2 rounded-full shrink-0 animate-pulse">${escapeHtml(durationText)}</span>` : ''}
+            </div>
           </div>
         `;
       }).join('');
