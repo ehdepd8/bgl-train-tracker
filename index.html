@@ -3136,20 +3136,19 @@ if (activeBtn) activeBtn.classList.add('active');
               <span class="bg-indigo-600 text-white font-black text-[9.5px] text-center py-0.5 rounded shrink-0">${escapeHtml(String(l.trainNum))}편성</span>
               <span class="truncate font-black text-slate-900">${escapeHtml(l.staffName || '')}</span>
               <span class="font-mono text-[10px] font-extrabold text-slate-500 text-center shrink-0">${escapeHtml(logDate)}</span>
-              <div class="text-[10.5px] text-right truncate flex items-center justify-end gap-0.5">
+              <div class="text-[10.5px] text-right truncate flex items-center justify-end gap-1">
                 <span class="font-mono text-indigo-700 font-semibold">${escapeHtml(l.startTime || '-')}</span>
                 <span class="text-slate-400 font-mono">~</span>
                 ${isRiding
-                  ? `<span class="bg-emerald-100 text-emerald-800 border border-emerald-300 px-1 py-0.2 rounded text-[9.5px] font-black">탑승중</span>`
+                  ? `<span class="bg-emerald-100 text-emerald-800 border border-emerald-300 px-1 py-0.2 rounded text-[9.5px] font-black">탑승중</span>${durationText ? `<span class="bg-emerald-100 text-emerald-800 border border-emerald-300 text-[9px] font-extrabold px-1.5 py-0.2 rounded-full shrink-0 animate-pulse">${escapeHtml(durationText)}</span>` : ''}`
                   : `<span class="font-mono text-slate-600 font-semibold">${escapeHtml(l.endTime)}</span>`}
               </div>
               <button onclick="deleteRideLogItem('${l.id}')" class="text-slate-400 hover:text-rose-600 text-[11px] font-black text-center transition flex items-center justify-center" title="삭제"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <div class="flex items-center justify-between gap-1 text-[10px] leading-tight pt-0.5 border-t border-slate-200/70">
+            <div class="flex items-center justify-end text-[10px] leading-tight pt-0.5 border-t border-slate-200/70">
               <span class="truncate font-extrabold ${isRiding ? 'text-sky-900' : 'text-slate-600'}">
                 ${escapeHtml(boardText)} <span class="text-slate-400">→</span> <span class="${isRiding ? 'text-emerald-700 font-black' : 'text-slate-800 font-black'}">${escapeHtml(dropText)}</span>
               </span>
-              ${isRiding && durationText ? `<span class="bg-emerald-100 text-emerald-800 border border-emerald-300 text-[9px] font-extrabold px-1.5 py-0.2 rounded-full shrink-0 animate-pulse">${escapeHtml(durationText)}</span>` : ''}
             </div>
           </div>
         `;
