@@ -3250,13 +3250,22 @@ if (activeBtn) activeBtn.classList.add('active');
         if (trainStaff.length === 0) {
           riderList.innerHTML = `<span class="text-[11px] text-slate-400 italic p-1 text-center">탑승 배정 없음</span>`;
         } else {
-          riderList.innerHTML = trainStaff.map(s => `
-            <div class="grid grid-cols-[48px_60px_1fr] items-center gap-1.5 bg-sky-100/90 border border-sky-300 text-sky-950 px-2 py-0.5 rounded shadow-2xs">
-              <span class="bg-sky-600 text-white font-black text-[9.5px] text-center py-0.5 rounded">${s.location.replace('train-', '')}편성</span>
-              <span class="font-black text-xs text-slate-900 truncate">${s.name} ${s.icon === 'smile' ? '😊' : ''}</span>
-              <span class="font-mono font-bold text-[11px] text-sky-800 tracking-tighter text-right">${s.phone}</span>
-            </div>
-          `).join('');
+          const teamRideLogs = (teamsData[refTeamKey] && teamsData[refTeamKey].rideLogs) ? teamsData[refTeamKey].rideLogs : [];
+          riderList.innerHTML = trainStaff.map(s => {
+            const trainNum = s.location.replace('train-', '');
+            const activeLog = teamRideLogs.find(l => l.staffName === s.name && String(l.trainNum) === String(trainNum) && !l.endTime);
+            const durationText = activeLog ? getElapsedDurationText(activeLog.startTimestamp, activeLog.startTime) : '';
+            return `
+              <div class="grid grid-cols-[44px_auto_1fr] items-center gap-1 bg-sky-100/90 border border-sky-300 text-sky-950 px-1.5 py-0.5 rounded shadow-2xs min-w-0">
+                <span class="bg-sky-600 text-white font-black text-[9.5px] text-center py-0.5 rounded shrink-0">${escapeHtml(trainNum)}편성</span>
+                <div class="flex items-center gap-1 min-w-0">
+                  <span class="font-black text-xs text-slate-900 truncate">${escapeHtml(s.name)} ${s.icon === 'smile' ? '😊' : ''}</span>
+                  ${durationText ? `<span class="bg-emerald-100 text-emerald-800 border border-emerald-300 text-[9px] font-extrabold px-1.5 py-0.2 rounded-full leading-tight shrink-0 animate-pulse">${escapeHtml(durationText)}</span>` : ''}
+                </div>
+                <span class="font-mono font-bold text-[10.5px] text-sky-800 tracking-tighter text-right truncate">${escapeHtml(s.phone || '')}</span>
+              </div>
+            `;
+          }).join('');
         }
       }
     }
